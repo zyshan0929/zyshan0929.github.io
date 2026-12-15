@@ -4,7 +4,7 @@
 /* Page configuration. A non-empty link shows its pill (Paper) on the cover; an empty one keeps the pill hidden. Code and Hugging Face are static "Coming soon" pills in index.html. */
 window.CLP = {
   links: {
-    paper: "assets/paper/Cosmos-Latent-Policy.pdf?v=20261215"
+    paper: "assets/paper/Cosmos-Latent-Policy.pdf?v=20261215b"
   },
   film: {
     src1080: "assets/video/film-1080.mp4?v=202612021641",
