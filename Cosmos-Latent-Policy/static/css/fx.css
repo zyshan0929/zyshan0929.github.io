@@ -1,0 +1,1095 @@
+/* SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/* ==========================================================================
+   Cosmos-Latent-Policy · Pure-CSS + JS Cyber-Motion & Floating Pack (v3)
+   Works 100% in Static / No-JS mode AND Enhanced JS mode!
+   ========================================================================== */
+
+:root {
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --float-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --glow-green: rgba(180, 236, 85, 0.42);
+  --glow-green-soft: rgba(180, 236, 85, 0.14);
+  --glow-orange: rgba(229, 182, 105, 0.28);
+}
+
+/* --------------------------------------------------------------------------
+   0. Pure-CSS Ambient Cyber-Grid & Floating Glow Orbs (Works without JS!)
+   -------------------------------------------------------------------------- */
+@keyframes ambientDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-24px, 18px, 0) scale(1.06);
+  }
+}
+
+html:not(.fx-off) body::after {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 18% 28%, rgba(180, 236, 85, 0.065) 0%, transparent 38%),
+    radial-gradient(circle at 82% 68%, rgba(229, 182, 105, 0.05) 0%, transparent 40%),
+    linear-gradient(rgba(180, 236, 85, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(180, 236, 85, 0.022) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 64px 64px, 64px 64px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, #000 30%, transparent 100%);
+  animation: ambientDrift 14s ease-in-out infinite;
+}
+
+#latentCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.78;
+  transition: opacity 0.5s ease;
+}
+html.fx-off #latentCanvas {
+  opacity: 0;
+}
+
+.fx-hud {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: rgba(8, 12, 10, 0.85);
+  border: 1px solid rgba(180, 236, 85, 0.36);
+  box-shadow:
+    0 16px 40px -12px rgba(0, 0, 0, 0.9),
+    0 0 24px rgba(180, 236, 85, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  font-size: 12.5px;
+  font-family: var(--mono);
+}
+.fx-hud button {
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--prose);
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 12px;
+  font-family: var(--mono);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.25s var(--spring);
+}
+.fx-hud button:hover {
+  color: var(--ink);
+  border-color: rgba(180, 236, 85, 0.48);
+  background: rgba(180, 236, 85, 0.12);
+  transform: translateY(-1px);
+}
+.fx-hud button.active {
+  background: var(--green);
+  color: var(--on-green);
+  font-weight: 600;
+  box-shadow: 0 0 16px rgba(180, 236, 85, 0.5);
+}
+.fx-hud .fx-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+}
+
+/* --------------------------------------------------------------------------
+   1. Section & Block Horizon Conduit Dividers (Pure CSS)
+   -------------------------------------------------------------------------- */
+html:not(.fx-off) .sec > .wrap::before {
+  position: relative;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(180, 236, 85, 0.55) 18%,
+    rgba(245, 247, 245, 0.24) 50%,
+    rgba(229, 182, 105, 0.35) 82%,
+    transparent 100%
+  );
+  box-shadow: 0 0 24px rgba(180, 236, 85, 0.25);
+  overflow: visible;
+}
+
+html:not(.fx-off) .blk {
+  position: relative;
+  border-top: 0;
+  margin-top: 76px;
+  padding-top: 52px;
+}
+
+html:not(.fx-off) .blk::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -16px;
+  right: -16px;
+  height: 96px;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(180, 236, 85, 0.58) 0%,
+      rgba(180, 236, 85, 0.22) 24%,
+      rgba(147, 152, 154, 0.14) 62%,
+      transparent 100%
+    ) top / 100% 1px no-repeat,
+    radial-gradient(
+      44% 72px at 14% 0%,
+      rgba(180, 236, 85, 0.085),
+      transparent 100%
+    );
+  z-index: 0;
+}
+
+@keyframes horizonScan {
+  0% {
+    left: 0%;
+    opacity: 0;
+    transform: scaleX(0.4);
+  }
+  15% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    left: 88%;
+    opacity: 0;
+    transform: scaleX(0.3);
+  }
+}
+
+html:not(.fx-off) .blk::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 140px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--green),
+    #ffffff,
+    transparent
+  );
+  box-shadow: 0 0 16px var(--green);
+  pointer-events: none;
+  animation: horizonScan 6.5s var(--ease) infinite;
+}
+html:not(.fx-off) .blk:nth-of-type(2n)::after {
+  animation-delay: 2.2s;
+}
+html:not(.fx-off) .blk:nth-of-type(3n)::after {
+  animation-delay: 4.1s;
+}
+
+@keyframes badgePulse {
+  0%, 100% {
+    box-shadow: 0 0 14px rgba(180, 236, 85, 0.22), inset 0 0 8px rgba(180, 236, 85, 0.12);
+  }
+  50% {
+    box-shadow: 0 0 24px rgba(180, 236, 85, 0.48), inset 0 0 12px rgba(180, 236, 85, 0.24);
+  }
+}
+
+html:not(.fx-off) .bnum {
+  background: linear-gradient(135deg, rgba(180, 236, 85, 0.2), rgba(10, 13, 12, 0.92));
+  border: 1px solid rgba(180, 236, 85, 0.68);
+  padding: 2px 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  animation: badgePulse 4s ease-in-out infinite;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+html:not(.fx-off) .bh h3 em.a {
+  text-shadow: 0 0 28px rgba(180, 236, 85, 0.3);
+}
+
+/* --------------------------------------------------------------------------
+   2. 2.1 & 2.3 Floating Stepper Cards + Pure-CSS Sequential Levitation Wave
+   -------------------------------------------------------------------------- */
+@keyframes conduitPulse {
+  0% {
+    top: 8px;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: calc(100% - 48px);
+    opacity: 0;
+  }
+}
+
+/* Pure-CSS 8s sequential floating wave across steps 1 -> 2 -> 3 -> 4 */
+@keyframes stepAutoFloat {
+  0%, 30%, 100% {
+    transform: translate3d(0, 0, 0);
+    border-color: rgba(147, 152, 154, 0.18);
+  }
+  12%, 20% {
+    transform: translate3d(7px, -3px, 12px);
+    border-color: rgba(180, 236, 85, 0.48);
+    box-shadow:
+      0 20px 44px -16px rgba(0, 0, 0, 0.92),
+      0 0 26px -6px rgba(180, 236, 85, 0.2),
+      inset 0 1px 0 rgba(180, 236, 85, 0.2);
+  }
+}
+
+@keyframes stepBadgeAutoGlow {
+  0%, 30%, 100% {
+    background: #070a09;
+    color: var(--green);
+    transform: scale(1);
+    box-shadow: 0 0 12px rgba(180, 236, 85, 0.18);
+  }
+  12%, 20% {
+    background: var(--green);
+    color: var(--on-green);
+    transform: scale(1.12);
+    box-shadow: 0 0 20px rgba(180, 236, 85, 0.78);
+  }
+}
+
+@keyframes stepLaserAuto {
+  0%, 30%, 100% {
+    opacity: 0;
+    transform: scaleY(0.3);
+  }
+  12%, 20% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+html:not(.fx-off) .steps:not(.steps-2) {
+  position: relative;
+  gap: 16px;
+  perspective: 1000px;
+}
+
+html:not(.fx-off) .steps:not(.steps-2)::before {
+  content: "";
+  position: absolute;
+  left: 23px;
+  top: 24px;
+  bottom: 24px;
+  width: 2px;
+  background: linear-gradient(
+    to bottom,
+    rgba(180, 236, 85, 0.68) 0%,
+    rgba(180, 236, 85, 0.3) 55%,
+    rgba(180, 236, 85, 0.08) 100%
+  );
+  border-radius: 2px;
+  z-index: 0;
+}
+
+html:not(.fx-off) .steps:not(.steps-2)::after {
+  content: "";
+  position: absolute;
+  left: 22px;
+  top: 16px;
+  width: 4px;
+  height: 44px;
+  border-radius: 999px;
+  background: linear-gradient(to bottom, transparent, var(--green), #fff, transparent);
+  box-shadow: 0 0 14px var(--green);
+  pointer-events: none;
+  z-index: 1;
+  animation: conduitPulse 4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+html:not(.fx-off) .steps:not(.steps-2) > li {
+  position: relative;
+  z-index: 2;
+  padding: 16px 20px 16px 54px;
+  border-radius: 14px;
+  background:
+    radial-gradient(
+      340px circle at var(--mx, 20%) var(--my, 20%),
+      rgba(180, 236, 85, 0.1),
+      transparent 70%
+    ),
+    linear-gradient(135deg, rgba(16, 22, 19, 0.9), rgba(10, 13, 12, 0.65));
+  border: 1px solid rgba(147, 152, 154, 0.18);
+  box-shadow:
+    0 12px 32px -18px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition:
+    transform 0.42s var(--spring),
+    border-color 0.35s ease,
+    box-shadow 0.42s var(--spring),
+    background-color 0.35s ease,
+    opacity 0.35s ease;
+  will-change: transform, box-shadow;
+  animation: stepAutoFloat 8s var(--spring) infinite;
+}
+html:not(.fx-off) .steps:not(.steps-2) > li:nth-child(1) { animation-delay: 0s; }
+html:not(.fx-off) .steps:not(.steps-2) > li:nth-child(2) { animation-delay: 2s; }
+html:not(.fx-off) .steps:not(.steps-2) > li:nth-child(3) { animation-delay: 4s; }
+html:not(.fx-off) .steps:not(.steps-2) > li:nth-child(4) { animation-delay: 6s; }
+
+html:not(.fx-off) .steps:not(.steps-2) > li::before {
+  left: 11px;
+  top: 17px;
+  width: 26px;
+  height: 26px;
+  line-height: 24px;
+  background: #070a09;
+  border: 1.5px solid rgba(180, 236, 85, 0.58);
+  box-shadow: 0 0 12px rgba(180, 236, 85, 0.18);
+  transition:
+    transform 0.35s var(--spring),
+    background 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.35s ease;
+  z-index: 3;
+  animation: stepBadgeAutoGlow 8s var(--spring) infinite;
+}
+html:not(.fx-off) .steps:not(.steps-2) > li:nth-child(1)::before { animation-delay: 0s; }
+html:not(.fx-off) .steps:not(.steps-2) > li:nth-child(2)::before { animation-delay: 2s; }
+html:not(.fx-off) .steps:not(.steps-2) > li:nth-child(3)::before { animation-delay: 4s; }
+html:not(.fx-off) .steps:not(.steps-2) > li:nth-child(4)::before { animation-delay: 6s; }
+
+html:not(.fx-off) .steps:not(.steps-2) > li::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 18%;
+  bottom: 18%;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--green);
+  box-shadow: 0 0 12px var(--green);
+  opacity: 0;
+  transform: scaleY(0.3);
+  transition: opacity 0.3s ease, transform 0.35s var(--spring);
+  animation: stepLaserAuto 8s var(--spring) infinite;
+}
+html:not(.fx-off) .steps:not(.steps-2) > li:nth-child(1)::after { animation-delay: 0s; }
+html:not(.fx-off) .steps:not(.steps-2) > li:nth-child(2)::after { animation-delay: 2s; }
+html:not(.fx-off) .steps:not(.steps-2) > li:nth-child(3)::after { animation-delay: 4s; }
+html:not(.fx-off) .steps:not(.steps-2) > li:nth-child(4)::after { animation-delay: 6s; }
+
+/* Pause auto-wave on hover and spotlight the hovered step */
+html:not(.fx-off) .steps:not(.steps-2):hover > li,
+html:not(.fx-off) .steps:not(.steps-2):hover > li::before,
+html:not(.fx-off) .steps:not(.steps-2):hover > li::after {
+  animation-play-state: paused;
+}
+
+html:not(.fx-off) .steps:not(.steps-2) > li:hover,
+html:not(.fx-off) .steps:not(.steps-2) > li.step-active {
+  transform: translate3d(8px, -4px, 14px);
+  border-color: rgba(180, 236, 85, 0.52);
+  box-shadow:
+    0 20px 44px -16px rgba(0, 0, 0, 0.92),
+    0 0 28px -6px rgba(180, 236, 85, 0.2),
+    inset 0 1px 0 rgba(180, 236, 85, 0.22);
+}
+
+html:not(.fx-off) .steps:not(.steps-2) > li:hover::before,
+html:not(.fx-off) .steps:not(.steps-2) > li.step-active::before {
+  background: var(--green);
+  color: var(--on-green);
+  border-color: var(--green);
+  transform: scale(1.12);
+  box-shadow: 0 0 20px rgba(180, 236, 85, 0.78);
+}
+
+html:not(.fx-off) .steps:not(.steps-2) > li:hover::after,
+html:not(.fx-off) .steps:not(.steps-2) > li.step-active::after {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+html:not(.fx-off) .steps:not(.steps-2):hover > li:not(:hover) {
+  opacity: 0.65;
+}
+
+/* Highlighted technical entities inside prose */
+html:not(.fx-off) .tok-pill {
+  display: inline-block;
+  padding: 0 6px;
+  margin: 0 1px;
+  border-radius: 5px;
+  font-family: var(--mono);
+  font-size: 0.88em;
+  line-height: 1.45;
+  color: #d8f898;
+  background: rgba(180, 236, 85, 0.11);
+  border: 1px solid rgba(180, 236, 85, 0.26);
+  transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+html:not(.fx-off) li:hover .tok-pill,
+html:not(.fx-off) li.step-active .tok-pill {
+  background: rgba(180, 236, 85, 0.18);
+  border-color: rgba(180, 236, 85, 0.52);
+  box-shadow: 0 0 12px rgba(180, 236, 85, 0.18);
+}
+
+/* --------------------------------------------------------------------------
+   3. Sticky Zero-G Floating Side Cards & Pure-CSS :has() Left-Right Sync!
+   -------------------------------------------------------------------------- */
+@keyframes cardZeroG {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@media (min-width: 1081px) {
+  html:not(.fx-off) .claim > .claim-side,
+  html:not(.fx-off) #stage1 .claim > .facts {
+    position: sticky;
+    top: 104px;
+  }
+}
+
+html:not(.fx-off) .facts {
+  position: relative;
+  background:
+    radial-gradient(
+      360px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(180, 236, 85, 0.12),
+      transparent 70%
+    ),
+    linear-gradient(145deg, rgba(16, 22, 19, 0.94), rgba(8, 11, 10, 0.92));
+  border: 1px solid rgba(180, 236, 85, 0.28);
+  box-shadow:
+    0 24px 56px -20px rgba(0, 0, 0, 0.9),
+    0 0 32px -10px rgba(180, 236, 85, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  animation: cardZeroG 5.5s ease-in-out infinite;
+  transition: transform 0.35s var(--spring), border-color 0.3s ease, box-shadow 0.35s ease;
+}
+
+html:not(.fx-off) .facts:hover {
+  border-color: rgba(180, 236, 85, 0.58);
+  box-shadow:
+    0 28px 64px -18px rgba(0, 0, 0, 0.95),
+    0 0 40px -6px rgba(180, 236, 85, 0.25);
+}
+
+html:not(.fx-off) .facts > div {
+  position: relative;
+  transition: background 0.3s ease, box-shadow 0.3s ease, transform 0.3s var(--spring);
+}
+html:not(.fx-off) .facts > div:hover,
+html:not(.fx-off) .facts > div.fact-linked,
+/* Pure-CSS :has() Left-to-Right Hover Sync (works even without JS!) */
+html:not(.fx-off) #stage2 .claim:has(.steps > li:nth-child(1):hover) .facts > div:nth-child(4),
+html:not(.fx-off) #stage2 .claim:has(.steps > li:nth-child(2):hover) .facts > div:nth-child(1),
+html:not(.fx-off) #stage2 .claim:has(.steps > li:nth-child(2):hover) .facts > div:nth-child(2),
+html:not(.fx-off) #stage2 .claim:has(.steps > li:nth-child(3):hover) .facts > div:nth-child(4),
+html:not(.fx-off) #stage2 .claim:has(.steps > li:nth-child(4):hover) .facts > div:nth-child(3),
+html:not(.fx-off) #stage1 .claim:has(.steps > li:nth-child(1):hover) .facts > div:nth-child(4),
+html:not(.fx-off) #stage1 .claim:has(.steps > li:nth-child(2):hover) .facts > div:nth-child(1),
+html:not(.fx-off) #stage1 .claim:has(.steps > li:nth-child(3):hover) .facts > div:nth-child(3),
+html:not(.fx-off) #stage1 .claim:has(.steps > li:nth-child(4):hover) .facts > div:nth-child(2) {
+  background: rgba(180, 236, 85, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(180, 236, 85, 0.48), 0 0 22px rgba(180, 236, 85, 0.18);
+}
+
+html:not(.fx-off) .facts > div.fact-linked dt {
+  color: var(--green);
+  transform: translateX(3px);
+}
+html:not(.fx-off) .facts dt {
+  text-shadow: 0 0 22px rgba(180, 236, 85, 0.22);
+  transition: color 0.25s ease, transform 0.25s var(--spring);
+}
+
+@keyframes calloutSheen {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  35%, 100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+
+html:not(.fx-off) .callout,
+html:not(.fx-off) .bridge {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(180, 236, 85, 0.28);
+  border-left: 3.5px solid var(--green);
+  background: linear-gradient(
+    90deg,
+    rgba(180, 236, 85, 0.15) 0%,
+    rgba(180, 236, 85, 0.05) 100%
+  );
+  box-shadow: 0 16px 38px -18px rgba(0, 0, 0, 0.8), 0 0 24px -8px rgba(180, 236, 85, 0.16);
+}
+
+html:not(.fx-off) .callout::after,
+html:not(.fx-off) .bridge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(180, 236, 85, 0.14),
+    transparent
+  );
+  pointer-events: none;
+  animation: calloutSheen 7s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   4. 2.4 Training Data · 4 Floating Bento Data Pods + Corpus Bars
+   -------------------------------------------------------------------------- */
+@keyframes podFloatIdle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+html:not(.fx-off) .steps.steps-2 {
+  gap: 18px 22px;
+  perspective: 1000px;
+}
+
+html:not(.fx-off) .steps.steps-2 > li {
+  padding: 20px 22px 20px 56px;
+  border-radius: 14px;
+  background:
+    radial-gradient(
+      340px circle at var(--mx, 30%) var(--my, 30%),
+      rgba(180, 236, 85, 0.11),
+      transparent 70%
+    ),
+    linear-gradient(145deg, rgba(15, 20, 18, 0.92), rgba(9, 12, 11, 0.78));
+  border: 1px solid rgba(147, 152, 154, 0.2);
+  box-shadow:
+    0 16px 36px -20px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  animation: podFloatIdle 6s ease-in-out infinite;
+  transition:
+    transform 0.4s var(--spring),
+    border-color 0.3s ease,
+    box-shadow 0.4s var(--spring);
+}
+html:not(.fx-off) .steps.steps-2 > li:nth-child(2) { animation-delay: 1.5s; }
+html:not(.fx-off) .steps.steps-2 > li:nth-child(3) { animation-delay: 3.0s; }
+html:not(.fx-off) .steps.steps-2 > li:nth-child(4) { animation-delay: 4.5s; }
+
+html:not(.fx-off) .steps.steps-2 > li::before {
+  left: 16px;
+  top: 20px;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: rgba(180, 236, 85, 0.12);
+  border: 1px solid rgba(180, 236, 85, 0.55);
+  color: var(--green);
+  box-shadow: 0 0 14px rgba(180, 236, 85, 0.2);
+  transition: all 0.35s var(--spring);
+}
+
+html:not(.fx-off) .steps.steps-2 > li::after {
+  content: attr(data-pod-tag);
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(180, 236, 85, 0.75);
+  background: rgba(180, 236, 85, 0.08);
+  border: 1px solid rgba(180, 236, 85, 0.24);
+  padding: 1px 8px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+html:not(.fx-off) .steps.steps-2 > li:hover {
+  animation-play-state: paused;
+  transform: translate3d(0, -6px, 16px) rotateX(2deg);
+  border-color: rgba(180, 236, 85, 0.55);
+  box-shadow:
+    0 24px 48px -18px rgba(0, 0, 0, 0.95),
+    0 0 30px -8px rgba(180, 236, 85, 0.22);
+}
+
+html:not(.fx-off) .steps.steps-2 > li:hover::before {
+  background: var(--green);
+  color: var(--on-green);
+  transform: scale(1.08) rotate(-4deg);
+  box-shadow: 0 0 18px var(--green);
+}
+
+/* 2.4 .sources (1.09M / 0.16M / 1.59M) Animated Proportional Meters */
+@keyframes barShimmer {
+  0%, 100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.3) drop-shadow(0 0 8px rgba(180, 236, 85, 0.5));
+  }
+}
+
+html:not(.fx-off) .sources {
+  border-color: rgba(180, 236, 85, 0.26);
+  background: linear-gradient(180deg, rgba(14, 19, 17, 0.92), rgba(9, 12, 11, 0.92));
+  box-shadow: 0 20px 48px -22px rgba(0, 0, 0, 0.9);
+  overflow: hidden;
+}
+html:not(.fx-off) .sources p {
+  position: relative;
+  padding-bottom: 22px;
+  transition: background 0.3s ease;
+}
+html:not(.fx-off) .sources p:hover {
+  background: rgba(180, 236, 85, 0.05);
+}
+html:not(.fx-off) .sources .src-bar {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 10px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+html:not(.fx-off) .sources .src-fill {
+  display: block;
+  height: 100%;
+  width: var(--pct, 50%);
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(180, 236, 85, 0.5), var(--green));
+  box-shadow: 0 0 10px var(--green);
+  animation: barShimmer 3.2s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   5. Floating Hologram Stage Switcher & Pure-CSS Continuous Node Float
+   -------------------------------------------------------------------------- */
+@keyframes holoSweep {
+  0% {
+    top: -15%;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  80% {
+    opacity: 0.95;
+  }
+  100% {
+    top: 110%;
+    opacity: 0;
+  }
+}
+
+@keyframes nodeLevitateSwitch {
+  0% {
+    opacity: 0.22;
+    transform: translate3d(0, 16px, -28px) rotateX(18deg) scale(0.94);
+    filter: brightness(1.55) drop-shadow(0 0 18px rgba(180, 236, 85, 0.5));
+  }
+  60% {
+    opacity: 1;
+    transform: translate3d(0, -6px, 14px) rotateX(-3deg) scale(1.025);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes stageFloatSwap {
+  0% {
+    opacity: 0.45;
+    transform: perspective(900px) translate3d(0, 12px, -22px) rotateX(6deg) scale(0.98);
+    box-shadow: 0 0 36px rgba(180, 236, 85, 0.35);
+  }
+  60% {
+    opacity: 1;
+    transform: perspective(900px) translate3d(0, -4px, 10px) rotateX(-1.5deg) scale(1.006);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+html:not(.fx-off) .gw,
+html:not(.fx-off) .mask-fig {
+  position: relative;
+  overflow: hidden;
+  perspective: 1100px;
+  border-color: rgba(180, 236, 85, 0.28);
+  background:
+    radial-gradient(
+      520px circle at var(--mx, 50%) var(--my, 20%),
+      rgba(180, 236, 85, 0.09),
+      transparent 70%
+    ),
+    linear-gradient(155deg, rgba(14, 19, 17, 0.95), rgba(8, 11, 10, 0.92));
+  box-shadow:
+    0 24px 60px -24px rgba(0, 0, 0, 0.92),
+    0 0 36px -12px rgba(180, 236, 85, 0.14);
+}
+
+/* Continuous Zero-G Floating Wave on 1.3 Gateway & Overview Fork Nodes */
+html:not(.fx-off) .gw-prompt,
+html:not(.fx-off) .fk-n:nth-of-type(1) {
+  animation: podFloatIdle 4.8s ease-in-out 0s infinite;
+}
+html:not(.fx-off) .gw-rsn,
+html:not(.fx-off) .fk-n:nth-of-type(2) {
+  animation: podFloatIdle 4.8s ease-in-out 0.6s infinite;
+}
+html:not(.fx-off) .gw-band,
+html:not(.fx-off) .fk-gate {
+  animation: podFloatIdle 4.8s ease-in-out 1.2s infinite;
+  box-shadow: 0 12px 32px -12px rgba(180, 236, 85, 0.22);
+}
+html:not(.fx-off) .gw-out,
+html:not(.fx-off) .fk-outs {
+  animation: podFloatIdle 4.8s ease-in-out 1.8s infinite;
+}
+
+/* Laser Scanline sweep during Stage 1 <-> Stage 2 switch */
+html:not(.fx-off) .gw.stage-morphing::after,
+html:not(.fx-off) .mask-fig.stage-morphing::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 52px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(180, 236, 85, 0.24),
+    rgba(180, 236, 85, 0.58),
+    transparent
+  );
+  pointer-events: none;
+  z-index: 10;
+  animation: holoSweep 0.64s var(--spring) forwards;
+}
+
+html:not(.fx-off) .gw.stage-morphing .gw-prompt {
+  animation: nodeLevitateSwitch 0.56s var(--spring) 0.02s both;
+}
+html:not(.fx-off) .gw.stage-morphing .gw-rsn {
+  animation: nodeLevitateSwitch 0.56s var(--spring) 0.08s both;
+}
+html:not(.fx-off) .gw.stage-morphing .gw-band {
+  animation: nodeLevitateSwitch 0.62s var(--spring) 0.14s both;
+}
+html:not(.fx-off) .gw.stage-morphing .gw-out {
+  animation: nodeLevitateSwitch 0.58s var(--spring) 0.2s both;
+}
+html:not(.fx-off) .gw.stage-morphing .gw-bp-l {
+  animation: nodeLevitateSwitch 0.52s var(--spring) 0.1s both;
+}
+
+html:not(.fx-off) .stage-floating-swap {
+  animation: stageFloatSwap 0.52s var(--spring) both;
+}
+
+@keyframes arrowStream {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+html:not(.fx-off) .gw-arr,
+html:not(.fx-off) .fk-a {
+  background: linear-gradient(
+    90deg,
+    rgba(147, 152, 154, 0.35) 0%,
+    var(--green) 50%,
+    rgba(147, 152, 154, 0.35) 100%
+  );
+  background-size: 200% 100%;
+  animation: arrowStream 2.8s linear infinite;
+}
+
+/* 2.2 Attention Mask 3D Floating Plane Swap */
+html:not(.fx-off) .mask-stage {
+  perspective: 900px;
+}
+
+html:not(.fx-off) .mask-panel {
+  transition:
+    opacity 0.45s var(--spring),
+    transform 0.52s var(--spring),
+    filter 0.45s ease,
+    visibility 0.45s;
+  transform-style: preserve-3d;
+}
+
+html:not(.fx-off).js .mask-panel:not(.on) {
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, 18px, -40px) rotateX(14deg) scale(0.94);
+  filter: blur(4px);
+}
+
+html:not(.fx-off).js .mask-panel.on {
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(0, 0, 0) rotateX(0deg) scale(1);
+  filter: blur(0px);
+}
+
+@keyframes qbandGlow {
+  0%, 100% {
+    fill: rgba(180, 236, 85, 0.1);
+    stroke-dashoffset: 0;
+  }
+  50% {
+    fill: rgba(180, 236, 85, 0.24);
+    stroke-dashoffset: 12;
+  }
+}
+
+html:not(.fx-off) .mask-svg .qband {
+  animation: qbandGlow 3.2s ease-in-out infinite;
+}
+
+@keyframes cellPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) translateY(6px);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.08) translateY(-1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+html:not(.fx-off) .mask-panel.on .mask-svg rect:not(.qband) {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cellPop 0.42s var(--spring) both;
+  animation-delay: var(--cell-delay, 0s);
+}
+
+/* --------------------------------------------------------------------------
+   6. Pure-CSS Native Scroll-Driven 3D Floating Entrance (works even in No-JS!)
+   -------------------------------------------------------------------------- */
+@keyframes scrollFloatIn {
+  0% {
+    opacity: 0.15;
+    transform: perspective(1000px) translate3d(0, 36px, -30px) rotateX(8deg) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+  }
+}
+
+/* Pure-CSS Automatic 3D Floating Switch for 2.2 Attention Mask in No-JS static viewers */
+@keyframes autoMaskPanel1 {
+  0%, 44% {
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, 0, 0) rotateX(0deg) scale(1);
+    filter: blur(0px);
+  }
+  50%, 94% {
+    opacity: 0;
+    visibility: hidden;
+    transform: translate3d(0, 18px, -40px) rotateX(14deg) scale(0.94);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, 0, 0) rotateX(0deg) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes autoMaskPanel2 {
+  0%, 44% {
+    opacity: 0;
+    visibility: hidden;
+    transform: translate3d(0, -18px, -40px) rotateX(-14deg) scale(0.94);
+    filter: blur(4px);
+  }
+  50%, 94% {
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, 0, 0) rotateX(0deg) scale(1);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+    transform: translate3d(0, -18px, -40px) rotateX(-14deg) scale(0.94);
+    filter: blur(4px);
+  }
+}
+
+html.no-js:not(.fx-off) .mask-stage {
+  display: grid;
+  perspective: 900px;
+}
+html.no-js:not(.fx-off) .mask-panel {
+  grid-area: 1 / 1;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  border-top: 0 !important;
+}
+html.no-js:not(.fx-off) #mpanel1 {
+  animation: autoMaskPanel1 8s var(--spring) infinite;
+}
+html.no-js:not(.fx-off) #mpanel2 {
+  animation: autoMaskPanel2 8s var(--spring) infinite;
+}
+
+@supports (animation-timeline: view()) {
+  html.no-js:not(.fx-off) .blk,
+  html.no-js:not(.fx-off) .fcard,
+  html.no-js:not(.fx-off) .route,
+  html.no-js:not(.fx-off) .cc {
+    animation: scrollFloatIn linear both;
+    animation-timeline: view();
+    animation-range: entry 5% cover 28%;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   7. 3D Floating Hover & Spotlight on Bento Cards (.fcard, .route, .cc, .stat, .sm, .jump)
+   -------------------------------------------------------------------------- */
+html:not(.fx-off) .fcard,
+html:not(.fx-off) .route,
+html:not(.fx-off) .cc,
+html:not(.fx-off) .sm,
+html:not(.fx-off) .jump {
+  position: relative;
+  background:
+    radial-gradient(
+      360px circle at var(--mx, 50%) var(--my, 30%),
+      rgba(180, 236, 85, 0.11),
+      transparent 70%
+    ),
+    var(--panel);
+  transition:
+    transform 0.38s var(--spring),
+    border-color 0.3s ease,
+    box-shadow 0.38s var(--spring),
+    background 0.3s ease;
+  will-change: transform;
+}
+
+html:not(.fx-off) .fcard:hover,
+html:not(.fx-off) .route:hover,
+html:not(.fx-off) .cc:hover,
+html:not(.fx-off) .sm:hover,
+html:not(.fx-off) .jump:hover {
+  transform: translate3d(0, -6px, 12px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  border-color: rgba(180, 236, 85, 0.52);
+  box-shadow:
+    0 22px 48px -18px rgba(0, 0, 0, 0.92),
+    0 0 28px -8px rgba(180, 236, 85, 0.2),
+    inset 0 1px 0 rgba(180, 236, 85, 0.22);
+}
+
+html:not(.fx-off).js:not(.rm) .rv {
+  opacity: 0;
+  transform: perspective(1000px) translate3d(0, 28px, -20px) rotateX(7deg) scale(0.975);
+  filter: blur(3px);
+  transition:
+    opacity 0.78s var(--float-ease),
+    transform 0.85s var(--float-ease),
+    filter 0.65s ease;
+}
+
+html:not(.fx-off).js:not(.rm) .rv.in {
+  opacity: 1;
+  transform: perspective(1000px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+  filter: blur(0px);
+}
+
+html:not(.fx-off) .seg {
+  border-color: rgba(180, 236, 85, 0.28);
+  background: rgba(8, 12, 10, 0.88);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6), 0 0 20px rgba(180, 236, 85, 0.08);
+}
+
+html:not(.fx-off) .seg button {
+  transition:
+    color 0.25s ease,
+    background 0.3s var(--spring),
+    transform 0.25s var(--spring),
+    box-shadow 0.3s ease;
+}
+
+html:not(.fx-off) .seg button[aria-selected="true"] {
+  box-shadow: 0 0 18px rgba(180, 236, 85, 0.45);
+  transform: translateY(-0.5px);
+}
+
+
+/* readers who prefer reduced motion: no animation, transitions or tilt from these effects */
+@media (prefers-reduced-motion: reduce) {
+  #latentCanvas { display: none !important; }
+  html:not(.fx-off) *, html:not(.fx-off) *::before, html:not(.fx-off) *::after { animation: none !important; transition: none !important; }
+}
+
+/* the pod tag gets its own line above the card text (it overlapped long first lines) */
+html:not(.fx-off) #data .steps-2 > li[data-pod-tag] { padding-top: 40px; }
+
+/* phones: a compact control — only the effects toggle, on one line, tucked into the corner */
+@media (max-width: 600px) {
+  .fx-hud { right: 10px; bottom: 10px; padding: 3px; gap: 0; }
+  .fx-hud button { padding: 4px 9px; font-size: 11px; white-space: nowrap; }
+}

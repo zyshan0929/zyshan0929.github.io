@@ -1,0 +1,1435 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+     SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<meta name="referrer" content="no-referrer">
+<title>Cosmos-Latent-Policy</title>
+<meta name="description" content="Cosmos-Latent-Policy learns a latent gateway into a video world model and reuses it to act, without generating video in training or inference.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#040507">
+<link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="static/css/site.css?v=20261126s">
+<link rel="stylesheet" href="static/css/fx.css?v=20261123d">
+<script src="static/js/data.js?v=20261124p"></script>
+<script src="static/js/site.js?v=20261123a"></script>
+<script src="static/js/fx.js?v=20261123d" defer></script>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.2 9.4v5.2l4.4-2.6z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5M13.5 5l-3 14"/></symbol>
+  <symbol id="i-hf" viewBox="0 0 24 24"><circle cx="12" cy="11" r="8"/><circle class="fill" cx="9.1" cy="9.3" r="1.05"/><circle class="fill" cx="14.9" cy="9.3" r="1.05"/><path d="M8.7 12.6c.9 1.6 2 2.3 3.3 2.3s2.4-.7 3.3-2.3"/><path d="M3.6 16.4l2.3 3.3 2.6-1.4M20.4 16.4l-2.3 3.3-2.6-1.4"/></symbol>
+  <symbol id="i-cite" viewBox="0 0 24 24"><path d="M8 4H5.5v16H8M16 4h2.5v16H16M9.5 9h5M9.5 12h5M9.5 15h3"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 14.5l6-6 6 6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path class="fill" d="M8.5 5.8v12.4l10-6.2z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path class="fill" d="M7.5 5.5h3.2v13H7.5zM13.3 5.5h3.2v13h-3.2z"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+  <symbol id="i-stepb" viewBox="0 0 24 24"><path d="M7 6.5v11"/><path class="fill" d="M17.5 6.5v11L10 12z"/></symbol>
+  <symbol id="i-stepf" viewBox="0 0 24 24"><path d="M17 6.5v11"/><path class="fill" d="M6.5 6.5v11L14 12z"/></symbol>
+  <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2.8v18.4M4 7.4l16 9.2M4 16.6l16-9.2M9.4 4.4 12 6.6l2.6-2.2M9.4 19.6 12 17.4l2.6 2.2M3.9 10.3l3.2 1.3-.6 3.3M20.1 13.7l-3.2-1.3.6-3.3M5.3 4.9l.9 3.3-3.1 1.3M18.7 19.1l-.9-3.3 3.1-1.3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4.5v10.5M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M19.5 19.5l-4.7-4.7M10.5 7.8v5.4M7.8 10.5h5.4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-mark" viewBox="0 0 22 22"><g class="fill"><rect x="1" y="1" width="4.2" height="4.2" rx="1.1"/><rect x="6.3" y="1" width="4.2" height="4.2" rx="1.1"/><rect x="11.5" y="1" width="4.2" height="4.2" rx="1.1"/><rect x="16.8" y="1" width="4.2" height="4.2" rx="1.1"/><rect x="1" y="6.3" width="4.2" height="4.2" rx="1.1"/><rect x="6.3" y="6.3" width="4.2" height="4.2" rx="1.1"/><rect x="11.5" y="6.3" width="4.2" height="4.2" rx="1.1"/><rect x="16.8" y="6.3" width="4.2" height="4.2" rx="1.1"/><rect x="1" y="11.5" width="4.2" height="4.2" rx="1.1"/><rect x="6.3" y="11.5" width="4.2" height="4.2" rx="1.1"/><rect x="11.5" y="11.5" width="4.2" height="4.2" rx="1.1"/><rect x="16.8" y="11.5" width="4.2" height="4.2" rx="1.1"/><rect x="1" y="16.8" width="4.2" height="4.2" rx="1.1"/><rect x="6.3" y="16.8" width="4.2" height="4.2" rx="1.1"/><rect x="11.5" y="16.8" width="4.2" height="4.2" rx="1.1"/><rect x="16.8" y="16.8" width="4.2" height="4.2" rx="1.1"/></g></symbol>
+<symbol id="i-gen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 7.8l1.2 3 3 1.2-3 1.2-1.2 3-1.2-3-3-1.2 3-1.2z"/></symbol>
+<symbol id="i-frames" viewBox="0 0 24 24"><rect x="3" y="7.5" width="13.5" height="12" rx="2"/><path d="M7 7.5V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2.5"/><path d="M8.4 11v5l4-2.5z"/></symbol>
+<symbol id="i-latent" viewBox="0 0 24 24"><path d="M12 2.8 21.2 12 12 21.2 2.8 12z"/><circle cx="12" cy="8.6" r=".9"/><circle cx="8.6" cy="12" r=".9"/><circle cx="15.4" cy="12" r=".9"/><circle cx="12" cy="15.4" r=".9"/><circle cx="12" cy="12" r=".9"/></symbol>
+<symbol id="i-gate" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="4.6" height="4.6" rx="1.2"/><rect x="9.7" y="3.5" width="4.6" height="4.6" rx="1.2"/><rect x="15.9" y="3.5" width="4.6" height="4.6" rx="1.2"/><rect x="3.5" y="9.7" width="4.6" height="4.6" rx="1.2"/><rect x="9.7" y="9.7" width="4.6" height="4.6" rx="1.2"/><rect x="15.9" y="9.7" width="4.6" height="4.6" rx="1.2"/><rect x="3.5" y="15.9" width="4.6" height="4.6" rx="1.2"/><rect x="9.7" y="15.9" width="4.6" height="4.6" rx="1.2"/><rect x="15.9" y="15.9" width="4.6" height="4.6" rx="1.2"/></symbol>
+<symbol id="i-act" viewBox="0 0 24 24"><path d="M12 2.5v5.5M6.5 8h11M8 8v5.2l-2.3 4.3M16 8v5.2l2.3 4.3M5.2 20.5h3.6M15.2 20.5h3.6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.6l4.3 4.3L19 7.2"/></symbol>
+</svg>
+
+<a class="skip" href="#video">Skip to content</a>
+
+<header class="topbar cover-on" id="topbar">
+  <a class="brand" href="#top" aria-label="Cosmos-Latent-Policy, back to top"><svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg><span class="brand-t">Cosmos-<span class="g">Latent</span>-Policy</span></a>
+  <nav class="nav" id="nav" aria-label="Sections">
+    <a href="#watch" data-nav="video">Video</a>
+    <a href="#overview" data-nav="overview">At a glance</a>
+    <a href="#idea" data-nav="idea">Key idea</a>
+    <a href="#method" data-nav="method">Method</a>
+    <a href="#results" data-nav="results">Results</a>
+    <a href="#cite" data-nav="cite">Citation</a>
+  </nav>
+  <button class="toc-btn" id="tocBtn" type="button" aria-expanded="false" aria-controls="tocPanel">Contents</button>
+  <div class="prog" aria-hidden="true"><span id="prog"></span></div>
+</header>
+
+<div class="toc-panel" id="tocPanel" hidden>
+  <nav aria-label="Contents">
+    <a href="#watch" data-sec="video">Video</a>
+    <a href="#overview">At a glance</a>
+    <a href="#idea"><span class="n">01</span>Key idea</a>
+    <a href="#method"><span class="n">02</span>Method</a>
+    <a href="#results"><span class="n">03</span>Results</a>
+    <a href="#cite">Citation</a>
+  </nav>
+</div>
+
+<nav class="rail cover-on" id="rail" aria-label="On this page"></nav>
+
+<!-- Cover -->
+<section class="cover" id="top" aria-label="Cosmos-Latent-Policy">
+  <div class="cover-grid" id="coverIn">
+    <div class="cover-t">
+      <h1>Cosmos-<wbr><span class="g">Latent</span>-<wbr>Policy</h1>
+      <p class="sub"><span class="sub-a">Video Foundation Model is</span> <span class="sub-b">Action Policy Learner in Latent Space</span></p>
+      <p class="byline authors"><span class="au"><a href="https://zyshan0929.github.io/" target="_blank" rel="noopener noreferrer">Ziyu Shan</a><sup>1,2,*</sup></span>, <span class="au">Xiao Ma<sup>2</sup></span>, <span class="au">Gaoyuan Wu<sup>2</sup></span>, <span class="au">Dikai Liu<sup>1</sup></span>, <span class="au"><a href="https://pang-yatian.github.io/" target="_blank" rel="noopener noreferrer">Yatian Pang</a><sup>1</sup></span>, <span class="au"><a href="https://sites.google.com/view/lu-shi-robotics/home" target="_blank" rel="noopener noreferrer">Lu Shi</a><sup>1</sup></span>, <span class="au"><a href="https://zhoudaquan.github.io/homepage.io/" target="_blank" rel="noopener noreferrer">Daquan Zhou</a><sup>3</sup></span>, <span class="au">Ruihua Zhang<sup>1</sup></span>, <span class="au"><a href="https://dorniwang.github.io/" target="_blank" rel="noopener noreferrer">Duomin Wang</a><sup>1,†</sup></span>, <span class="au"><a href="https://mingyuliu.net/" target="_blank" rel="noopener noreferrer">Ming-Yu Liu</a><sup>1</sup></span>, <span class="au"><a href="https://ziweiwangthu.github.io/" target="_blank" rel="noopener noreferrer">Ziwei Wang</a><sup>2</sup></span></p>
+      <p class="affils"><span><sup>1</sup>NVIDIA</span><span><sup>2</sup>Nanyang Technological University</span><span><sup>3</sup>Peking University</span><span><sup>*</sup>This work was conducted during an internship at NVIDIA</span><span><sup>†</sup>Project lead</span></p>
+      <ul class="kw" aria-label="Keywords">
+        <li class="to">Video world model</li>
+        <li class="to kw-key"><i class="dot" aria-hidden="true"></i>Latent gateway · about 1M parameters</li>
+        <li>Action expert</li>
+      </ul>
+      <div class="links">
+        <a class="lnk" data-link="paper" hidden><svg aria-hidden="true"><use href="#i-doc"/></svg><span class="lnk-t">Paper</span></a>
+        <a class="lnk" href="#watch"><svg aria-hidden="true"><use href="#i-film"/></svg><span class="lnk-t">Video</span></a>
+        <a class="lnk" href="#cite"><svg aria-hidden="true"><use href="#i-cite"/></svg><span class="lnk-t">BibTeX</span></a>
+        <span class="links-br" aria-hidden="true"></span>
+        <span class="lnk soon" aria-disabled="true"><svg aria-hidden="true"><use href="#i-code"/></svg><span class="lnk-t">Code</span><span class="soon-t">Coming soon<sup aria-hidden="true">‡</sup></span></span>
+        <span class="lnk soon" aria-disabled="true"><svg aria-hidden="true"><use href="#i-hf"/></svg><span class="lnk-t">Hugging Face</span><span class="soon-t">Coming soon<sup aria-hidden="true">‡</sup></span></span>
+      </div>
+      <p class="links-note"><sup>‡</sup>The code and the Hugging Face release are under NVIDIA's internal review.</p>
+      <p class="tldr"><strong>Cosmos-Latent-Policy</strong> learns a latent gateway into a video world model and reuses it to act. About 1M parameters of learnable queries become the sole conditioning interface between the frozen reasoner and generator of <span class="nw">Cosmos3-Nano</span>; a lightweight action expert then acts through them, <em class="a">without generating video</em> in training or inference.</p>
+    </div>
+    <figure class="cover-vis" aria-labelledby="cvCap">
+      <div class="cv-heads" aria-hidden="true"><span class="cv-l">Stage 1 · Imagine</span><span class="cv-c">Latent gateway</span><span class="cv-r">Stage 2 · Act</span></div>
+      <div class="cv-frame">
+        <video class="cover-video" id="heroVideo" muted loop playsinline autoplay preload="none" poster="assets/img/hero-wall-poster.webp" data-src="assets/video/hero-wall.mp4" tabindex="-1" aria-hidden="true"></video>
+        <div class="cv-gate" aria-hidden="true"><div class="tokens tokens-gate" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <button class="bg-toggle" id="heroToggle" type="button" aria-label="Pause background video" data-label-pause="Pause background video" data-label-play="Play background video"><svg class="i-pa" aria-hidden="true"><use href="#i-pause"/></svg><svg class="i-pl" aria-hidden="true"><use href="#i-play"/></svg></button>
+      </div>
+      <figcaption class="cover-prov" id="cvCap"><span class="cv-pl">Left: selected futures that the frozen generator renders through the gateway on held-out test cases.</span> <span class="cv-pr">Right: policy rollouts of Cosmos-Latent-Policy in LIBERO and SimplerEnv (<a href="#rollouts">see&nbsp;3.3</a>).</span> <span class="cv-rt">Neither wall plays in real time.</span></figcaption>
+    </figure>
+    <a class="cue cue-in" href="#watch"><span>Watch the video</span><span class="cue-btn"><svg aria-hidden="true"><use href="#i-down"/></svg></span></a>
+  </div>
+  <a class="cue" href="#watch"><span>Watch the video</span><span class="cue-btn"><svg aria-hidden="true"><use href="#i-down"/></svg></span></a>
+</section>
+
+<main id="main">
+
+<!-- The video -->
+<section class="sec" id="video" data-toc="Video" data-toc-href="#watch" aria-labelledby="h-video">
+<div class="wrap">
+  <p class="eyebrow">The video</p>
+  <h2 id="h-video">Two stages, <em class="a">in two minutes.</em></h2>
+  <p class="lede">How the gateway is learned through the frozen generator, how the policy then acts through it without generating video, and what that buys in compute, speed and success. Every result on screen is the paper’s.</p>
+  <figure class="film rv" id="watch">
+    <div class="film-bar"><span>Overview video</span><span class="mono" id="filmDur" data-fmt="{d} · music">2:17 · music</span></div>
+    <div class="film-frame">
+      <video id="film" controls preload="none" playsinline poster="assets/img/film-poster.webp?v=202611222221" aria-label="Overview video, about two minutes, music only. Its rollouts are policy rollouts of Cosmos-Latent-Policy, sped up.">
+        <source src="assets/video/film-720.mp4?v=202612021641" type="video/mp4">
+      </video>
+      <button type="button" class="film-play" id="filmPlay" aria-label="Play the overview video"><svg aria-hidden="true"><use href="#i-play"/></svg></button>
+    </div>
+    <div class="chapters" role="group" aria-label="Chapters">
+      <button type="button" class="chap" data-t="0"><span class="mono">0:00</span>Opening</button>
+      <button type="button" class="chap" data-t="12"><span class="mono">0:12</span>Why a gateway</button>
+      <button type="button" class="chap" data-t="28.8"><span class="mono">0:28</span>Imagine</button>
+      <button type="button" class="chap" data-t="48"><span class="mono">0:48</span>Act</button>
+      <button type="button" class="chap" data-t="62.4"><span class="mono">1:02</span>Efficiency</button>
+      <button type="button" class="chap" data-t="72"><span class="mono">1:12</span>Simulation</button>
+      <button type="button" class="chap" data-t="93.6"><span class="mono">1:33</span>Real world</button>
+      <button type="button" class="chap" data-t="122.4"><span class="mono">2:02</span>Recap</button>
+    </div>
+    <figcaption class="prov">The rollouts in the video are policy rollouts of Cosmos-Latent-Policy on LIBERO, <span class="nw">LIBERO-Plus</span>, SimplerEnv, RoboTwin&nbsp;2.0 and the real robot, sped up; the real-robot rollouts are seen through the external camera.</figcaption>
+  </figure>
+</div>
+</section>
+
+<!-- At a glance -->
+<section class="sec" id="overview" data-toc="At a glance" aria-labelledby="h-overview">
+<div class="wrap">
+  <p class="eyebrow">At a glance</p>
+  <h2 id="h-overview">A latent gateway into a video world model, <em class="a">reused to act.</em></h2>
+  <p class="lede">In Stage 1, an attention mask makes about 1M parameters of learnable queries the only path from the prompt to the frozen generator of <span class="nw">Cosmos3-Nano</span>, and only these queries are trained, with the generator’s own denoising loss. In Stage 2, the generator is discarded: a lightweight action expert reads the query states and the visual states of every reasoner layer, and acts without generating video in training or inference.</p>
+
+  <figure class="fork rv" aria-labelledby="forkCap">
+    <div class="fk" role="img" aria-label="The prompt passes through the reasoner into 256 learnable queries, the latent gateway. In Stage 1, with the reasoner and generator frozen, the generator reads only these queries, and its denoising loss trains them. In Stage 2 an action expert reads the query and visual states and acts, without generating video.">
+      <div class="fk-n fk-p"><b>Prompt</b><small>caption, or camera views and instruction</small></div>
+      <span class="fk-a" aria-hidden="true"></span>
+      <div class="fk-n"><b>Reasoner</b><small><span class="nw">vision-language</span> model, frozen in Stage&nbsp;1</small></div>
+      <span class="fk-a fk-a-g" aria-hidden="true"></span>
+      <div class="fk-gate"><b>Latent gateway</b><small>256 learnable queries · about 1M parameters</small></div>
+      <span class="fk-fork" aria-hidden="true"><i></i><i></i></span>
+      <div class="fk-outs">
+        <div class="fk-o"><span class="fk-st">Stage 1 · Imagine</span><b>Generator <svg class="snow" aria-hidden="true"><use href="#i-snow"/></svg></b><small>reads only the queries; its denoising loss trains them</small></div>
+        <div class="fk-o"><span class="fk-st">Stage 2 · Act</span><b>Action expert</b><small>reads the query and visual states, and acts without generating video</small></div>
+      </div>
+    </div>
+    <figcaption class="fk-cap" id="forkCap">The same queries serve both stages: the generator teaches them, and the policy acts through them. <a href="#gateway">The gateway in detail (1.3)</a></figcaption>
+  </figure>
+
+  <div class="contrib">
+    <article class="card cc rv">
+      <p class="tag"><span class="num">1</span>Latent gateway</p>
+      <h3 class="h4">The sole interface between reasoner and generator</h3>
+      <p>256 learnable queries (1.05M parameters), the only part trained, by the frozen generator’s own denoising loss.</p>
+    </article>
+    <article class="card cc rv">
+      <p class="tag"><span class="num">2</span>Act without video</p>
+      <h3 class="h4">A policy without a video generator</h3>
+      <p>A 1.3B-parameter action expert reads the reasoner’s visual and query states in every layer, never the text.</p>
+    </article>
+    <article class="card cc rv">
+      <p class="tag"><span class="num">3</span>Curated video data</p>
+      <h3 class="h4">2.84M captioned clips of web, egocentric and robot video</h3>
+      <p>Cleaned by a deterministic pipeline and captioned with the action or visible motion. More of it, higher policy success.</p>
+    </article>
+  </div>
+
+  <div class="stats rv" role="list">
+    <div class="stat" role="listitem">
+      <p class="n">1.05M</p>
+      <p class="u">parameters trained in Stage 1</p>
+      <p class="l">the latent gateway: 256 learnable queries</p>
+    </div>
+    <div class="stat" role="listitem">
+      <p class="n">81.0<span class="vs"> / 54.5</span></p>
+      <p class="u">% real-world success, ours / π<sub>0.5</sub></p>
+      <p class="l">UR7e · five tasks · 40 trials each</p>
+    </div>
+    <div class="stat" role="listitem">
+      <p class="n">5×</p>
+      <p class="u">faster per action chunk</p>
+      <p class="l">than its 16B base · on par with <span class="nw">Fast-WAM</span></p>
+    </div>
+    <div class="stat" role="listitem">
+      <p class="n">2.7×</p>
+      <p class="u">fewer post-training FLOPs</p>
+      <p class="l">at matched SimplerEnv success · vs the midtrained <span class="nw">Cosmos3-Nano</span></p>
+    </div>
+  </div>
+
+  <figure class="tri rv" data-tri id="ovTri" style="--seam:.515%">
+    <div class="tri-head" aria-hidden="true"><span class="h-gt">Ground truth</span><span class="h-ours">Ours · through the gateway</span><span class="h-base"><span class="nw">Cosmos3-Nano</span></span></div>
+    <div class="tri-stage" tabindex="0" role="group" aria-label="Comparison player. Left and right arrow keys step one frame; space plays or pauses." style="--ar:1552/512;--arv:512/1552">
+      <video class="tri-video" muted loop playsinline autoplay preload="metadata" data-src="assets/video/cmp-ring.mp4" data-src-v="assets/video/cmp-ring-v.mp4" data-poster="assets/img/cmp-ring-poster.webp" data-poster-v="assets/img/cmp-ring-v-poster.webp" aria-label="Generated futures for a robot clip, side by side: ground truth, ours through the gateway, and Cosmos3-Nano. Selected example from a held-out source."></video>
+      <noscript><img class="nojs-poster" src="assets/img/cmp-ring-poster.webp" alt="" width="1552" height="512" loading="lazy"></noscript>
+      <div class="tri-chips" aria-hidden="true"><span class="vchip"><i class="d d-gt"></i>Ground truth</span><span class="vchip"><i class="d d-ours"></i>Ours</span><span class="vchip"><i class="d d-base"></i><span class="nw">Cosmos3-Nano</span></span></div>
+    </div>
+    <div class="ctrl" data-ctrl>
+      <button type="button" class="cb" data-act="play" aria-label="Play" data-label-play="Play" data-label-pause="Pause"><svg class="i-pl" aria-hidden="true"><use href="#i-play"/></svg><svg class="i-pa" aria-hidden="true"><use href="#i-pause"/></svg></button>
+      <button type="button" class="cb" data-act="back" aria-label="Previous frame"><svg aria-hidden="true"><use href="#i-stepb"/></svg></button>
+      <button type="button" class="cb" data-act="fwd" aria-label="Next frame"><svg aria-hidden="true"><use href="#i-stepf"/></svg></button>
+      <input class="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek">
+      <span class="readout mono" data-fmt="frame {f} / {n}" data-fmt-hold="frame 1 / {n} · shared input">frame 1 / 33 · shared input</span>
+    </div>
+    <div class="tri-foot">
+      <p class="f-gt"><span class="fl">Ground truth: </span>Real future.</p>
+      <p class="f-ours"><span class="fl">Ours: </span>The gripper stays rigid, with recognizable finger plates.</p>
+      <p class="f-base"><span class="fl"><span class="nw">Cosmos3-Nano</span>: </span>The gripper degrades into a dark tangle with an oversized yellow ring fused into it, and a grey block appears on the bare table (frame 24).</p>
+    </div>
+    <p class="also"><b>Where ours falls short:</b> Ours omits the small green ring that the gripper carries in the ground truth (frames 13–33).</p>
+    <figcaption class="cap">
+      <span class="cap-l"><span class="dchip">Robot</span><q>Place the yellow ring onto the white post.</q></span>
+      <span class="cap-r">Selected example · held-out source · 33 frames from the same first frame</span>
+    </figcaption>
+  </figure>
+
+  <div class="abs" id="abstract">
+    <details class="abs-d">
+      <summary><span class="abs-more">Read the abstract</span><span class="abs-less">Hide the abstract</span></summary>
+      <p>World-action models (WAMs) couple future forecasting with robotic control, but their reliance on large video generators makes training costly and slows inference with iterative future synthesis. Our key insight is that the latent states that condition the generator of a video world model carry the motion priors it needs from the prompt, so a policy can exploit these states without generating videos.</p>
+      <p>We therefore present Cosmos-Latent-Policy, an efficient two-stage framework that trains a lightweight latent gateway through the generator of the world model and learns to act through it, saving training resources while remaining competitive with WAMs. First, learnable queries with only about 1M parameters form the sole conditioning interface between the frozen <span class="nw">vision-language</span> reasoner and video generator of <span class="nw">Cosmos3-Nano</span>. Trained with the generator’s native denoising objective on curated web, egocentric, and robot videos, this gateway matches the original model in video quality and caption following. Second, a lightweight action expert reads task semantics from the query states and spatial details from the visual states without attending to the text, and is midtrained across embodiments with action supervision alone.</p>
+      <p>As a result, Cosmos-Latent-Policy is the most robust to perturbed robot initial states on <span class="nw">LIBERO-Plus</span> (88.1%), ties for first in Google Robot variant aggregation on SimplerEnv (77.9%), and is on par with the best on LIBERO (99.1%) and RoboTwin 2.0 (90.8%). With 9B parameters, it outperforms its 16B base WAM on LIBERO, SimplerEnv, and RoboTwin 2.0 and matches it on <span class="nw">LIBERO-Plus</span>, with 2.7×/1.9× fewer post-training FLOPs/<span class="nw">GPU-hours</span> at matched SimplerEnv success and up to 5× lower action-chunk latency. On five real-world tasks, it reaches 81.0% average success versus 54.5% for π<sub>0.5</sub>.</p>
+      <p class="fn">Adapted from the paper’s abstract.</p>
+    </details>
+  </div>
+</div>
+</section>
+
+<!-- 01 Key idea -->
+<section class="sec" id="idea" data-toc="01 Key idea" aria-labelledby="h-idea">
+<div class="wrap">
+  <p class="eyebrow"><span class="n">01</span><span class="s">/</span>Key idea</p>
+  <h2 id="h-idea">Video world models carry motion priors. <em class="a nl">Can a policy use them without the generator?</em></h2>
+  <p class="lede">World-action models exploit the physical priors of large pretrained video generators, but the policy must keep a generator with billions of parameters, adapting it to robot data makes training computationally intensive, and most WAMs denoise future frames at every step, which slows inference.</p>
+  <ul class="outline">
+    <li><a href="#routes"><span class="n">1.1</span>Where the generator sits</a></li>
+    <li><a href="#insight"><span class="n">1.2</span>What the states carry</a></li>
+    <li><a href="#gateway"><span class="n">1.3</span>The latent gateway</a></li>
+  </ul>
+
+  <div class="blk" id="routes" data-toc="1.1 Where the generator sits" data-sub>
+    <div class="bh"><span class="bnum">1.1</span><h3>Where the video generator <em class="a">sits in the policy.</em></h3></div>
+    <div class="routes">
+      <article class="route rv">
+        <div class="r-top"><p class="r-k">a</p><div class="r-flow" aria-hidden="true"><span class="fl gen"><span class="ic"><svg><use href="#i-gen"/></svg></span><span class="fl-l">generator</span></span><i class="fl-ar"></i><span class="fl fut"><span class="ic"><svg><use href="#i-frames"/></svg></span><span class="fl-l">future frames</span></span><i class="fl-ar"></i><span class="fl act"><span class="ic"><svg><use href="#i-act"/></svg></span><span class="fl-l">action</span></span></div></div>
+        <div class="r-body"><h4>Generate, then act</h4>
+        <p class="r-who">Video-based WAMs</p>
+        <p class="r-what">Synthesize future frames to guide the action, or decode actions from a video generator’s features.</p></div>
+        <dl class="r-cmp"><div class="r-row cost"><dt>Training target</dt><dd><svg aria-hidden="true"><use href="#i-frames"/></svg>Video</dd></div><div class="r-row cost"><dt>Frames at test</dt><dd><svg aria-hidden="true"><use href="#i-frames"/></svg>Most</dd></div></dl>
+        <p class="r-lim">Keeps a billion-parameter generator in the policy.</p>
+      </article>
+      <article class="route rv">
+        <div class="r-top"><p class="r-k">b</p><div class="r-flow" aria-hidden="true"><span class="fl gen"><span class="ic"><svg><use href="#i-gen"/></svg></span><span class="fl-l">generator</span></span><i class="fl-ar"></i><span class="fl fut train"><span class="ic"><svg><use href="#i-frames"/></svg></span><span class="fl-l">train only</span></span><i class="fl-ar"></i><span class="fl act"><span class="ic"><svg><use href="#i-act"/></svg></span><span class="fl-l">action</span></span></div></div>
+        <div class="r-body"><h4>Co-train, skip at test</h4>
+        <p class="r-who"><span class="nw">Fast-WAM</span></p>
+        <p class="r-what">Skips future synthesis at test time.</p></div>
+        <dl class="r-cmp"><div class="r-row cost"><dt>Training target</dt><dd><svg aria-hidden="true"><use href="#i-frames"/></svg>Video</dd></div><div class="r-row good"><dt>Frames at test</dt><dd><svg aria-hidden="true"><use href="#i-check"/></svg>None</dd></div></dl>
+        <p class="r-lim">Still needs video co-training.</p>
+      </article>
+      <article class="route rv">
+        <div class="r-top"><p class="r-k">c</p><div class="r-flow" aria-hidden="true"><span class="fl lat"><span class="ic"><svg><use href="#i-latent"/></svg></span><span class="fl-l">latent future</span></span><i class="fl-ar"></i><span class="fl act"><span class="ic"><svg><use href="#i-act"/></svg></span><span class="fl-l">action</span></span></div></div>
+        <div class="r-body"><h4>Predict latent futures</h4>
+        <p class="r-who">Latent WAMs</p>
+        <p class="r-what">Predict futures in a compact latent space (e.g., DINOv2) instead of pixels.</p></div>
+        <dl class="r-cmp"><div class="r-row cost"><dt>Training target</dt><dd><svg aria-hidden="true"><use href="#i-latent"/></svg>Latent</dd></div><div class="r-row good"><dt>Frames at test</dt><dd><svg aria-hidden="true"><use href="#i-check"/></svg>None</dd></div></dl>
+        <p class="r-lim">Policy training still fits future observations.</p>
+      </article>
+      <article class="route ours rv">
+        <div class="r-top"><p class="r-k">d</p><div class="r-flow" aria-hidden="true"><span class="fl gen off"><span class="ic"><svg><use href="#i-gen"/></svg></span><span class="fl-l">no generator</span></span><span class="fl gate"><span class="ic"><svg><use href="#i-gate"/></svg></span><span class="fl-l">gateway</span></span><i class="fl-ar"></i><span class="fl act ok"><span class="ic"><svg><use href="#i-act"/></svg></span><span class="fl-l">action</span></span></div></div>
+        <div class="r-body"><h4>Learn a gateway, then act</h4>
+        <p class="r-who">Cosmos-Latent-Policy</p>
+        <p class="r-what">Learns a gateway in the frozen world model, then acts through it with a light action expert.</p></div>
+        <dl class="r-cmp"><div class="r-row good"><dt>Training target</dt><dd><svg aria-hidden="true"><use href="#i-check"/></svg>Actions only</dd></div><div class="r-row good"><dt>Frames at test</dt><dd><svg aria-hidden="true"><use href="#i-check"/></svg>None</dd></div></dl>
+        <p class="r-win">No video generator in training or inference.</p>
+      </article>
+    </div>
+  </div>
+
+  <div class="blk" id="insight" data-toc="1.2 What the states carry" data-sub>
+    <div class="bh"><span class="bnum">1.2</span><h3>The states that condition the generator <em class="a">already carry the motion.</em></h3></div>
+    <p class="blede">In Cosmos3, a <span class="nw">vision-language</span> reasoner encodes the prompt into conditioning states, and a video generator predicts the future frames from these states. To turn them into a physically plausible future, the generator requires them to carry the motion priors it needs from the prompt.</p>
+    <ul class="pts">
+      <li><b>Ready before any frame.</b> These states are computed before any frame is synthesized, so a policy can read them without running the generator.</li>
+      <li><b>Not yet isolated.</b> But the original generator reads the states of every prompt token, and no dedicated interface isolates this knowledge.</li>
+    </ul>
+    <blockquote class="thesis rv"><p><span class="tk">Key insight:</span> the latent conditioning interface of a video world model carries motion priors that can be reused for control.</p></blockquote>
+  </div>
+
+  <div class="blk" id="gateway" data-toc="1.3 The latent gateway" data-sub>
+    <div class="bh"><span class="bnum">1.3</span><h3>A latent gateway <em class="a">isolates it.</em></h3></div>
+    <p class="blede">A small set of learnable queries becomes the sole conditioning interface between the reasoner and the generator. With both models frozen, only the queries are trained, with the native denoising objective of the generator, which forces them to carry everything the generator needs from the prompt to predict the future. A policy initialized from this gateway can exploit these priors without training a video generator.</p>
+    <figure class="gw rv" id="gwFig" data-stage="imagine" aria-labelledby="gw-cap">
+      <div class="gw-top">
+        <div class="seg" role="tablist" aria-label="Pipeline by stage">
+          <button type="button" role="tab" id="gtab1" aria-controls="gwGrid" aria-selected="true" data-stage="imagine">Stage 1 · Imagine</button>
+          <button type="button" role="tab" id="gtab2" aria-controls="gwGrid" aria-selected="false" tabindex="-1" data-stage="act">Stage 2 · Act</button>
+        </div>
+      </div>
+      <div class="gw-grid" id="gwGrid" role="tabpanel" aria-labelledby="gtab1">
+        <div class="gw-bp gw-bp-a" aria-hidden="true"></div>
+        <div class="gw-bp gw-bp-b" aria-hidden="true"></div>
+        <div class="gw-bp gw-bp-c" aria-hidden="true"></div>
+        <p class="gw-bp-l"><span class="s1"><span class="x" aria-hidden="true">✕</span>text states: not read</span><span class="s2">visual states, never the text</span></p>
+        <div class="gw-node gw-prompt"><p class="gw-n"><span class="s1">Prompt</span><span class="s2">Camera views + instruction</span></p><p class="gw-s"><span class="s1">caption of the clip</span><span class="s2">the prompt in Stage 2</span></p></div>
+        <span class="gw-arr" aria-hidden="true"></span>
+        <div class="gw-node gw-frozen gw-rsn"><p class="gw-n">Reasoner <span class="s1"><svg class="snow" aria-label="frozen" role="img"><use href="#i-snow"/></svg></span><span class="s2 gw-tr">trained</span></p><p class="gw-s"><span class="s1"><span class="nw">vision-language</span> model</span><span class="s2">fine-tuned in Stage 2</span></p></div>
+        <span class="gw-arr" aria-hidden="true"></span>
+        <div class="gw-band">
+          <div class="tokens tokens-band" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="gw-n">Latent gateway</p>
+          <p class="gw-s"><span class="s1">256 learnable queries · trained</span><span class="s2">the same 256 queries, from Stage 1 · trained</span></p>
+        </div>
+        <span class="gw-arr" aria-hidden="true"></span>
+        <div class="gw-node gw-frozen gw-out"><p class="gw-gone s2" aria-hidden="true"><s>Generator</s> removed</p><p class="gw-n"><span class="s1">Generator <svg class="snow" aria-label="frozen" role="img"><use href="#i-snow"/></svg></span><span class="s2">Action expert</span></p><p class="gw-s"><span class="s1">predicts future frames</span><span class="s2">1.3B · denoises 16 actions</span></p></div>
+      </div>
+      <figcaption id="gw-cap" class="gw-cap">
+        <span class="s1 lg"><svg class="snow" aria-hidden="true"><use href="#i-snow"/></svg>frozen</span><span class="s1 lg"><i class="sw" aria-hidden="true"></i>trained: only the queries</span><span class="s1 lg lg-x"><span class="x" aria-hidden="true">✕</span>The generator never reads the reasoner’s text states; it reads the queries.</span>
+        <span class="s2 lg"><i class="sw" aria-hidden="true"></i>trained: queries, reasoner and action expert</span><span class="s2 lg lg-x"><span class="x" aria-hidden="true">✕</span>No generator and no VAE: the policy generates no video.</span><span class="s2 lg">The instruction reaches the expert only through the gateway.</span>
+      </figcaption>
+    </figure>
+  </div>
+
+  <blockquote class="bridge rv"><p>Cosmos-Latent-Policy learns this gateway once and then acts through it: <em class="a">the generator teaches the queries, and the policy never runs the generator.</em></p></blockquote>
+</div>
+</section>
+
+<!-- 02 Method -->
+<section class="sec" id="method" data-toc="02 Method" aria-labelledby="h-method">
+<div class="wrap">
+  <p class="eyebrow"><span class="n">02</span><span class="s">/</span>Method</p>
+  <h2 id="h-method">One gateway, <em class="a">two stages.</em></h2>
+  <p class="lede">Stage 1 (Imagine) learns the latent gateway between the frozen reasoner and generator of <span class="nw">Cosmos3-Nano</span>. Stage 2 (Act) discards the generator and trains a lightweight action expert that acts through the gateway, without generating video.</p>
+  <ul class="outline">
+    <li><a href="#stage1"><span class="n">2.1</span>Stage 1 · Imagine</a></li>
+    <li><a href="#mask"><span class="n">2.2</span>One attention mask</a></li>
+    <li><a href="#stage2"><span class="n">2.3</span>Stage 2 · Act</a></li>
+    <li><a href="#data"><span class="n">2.4</span>Training data</a></li>
+  </ul>
+
+  <figure class="paperfig wide rv">
+    <button type="button" class="pf-img" data-zoom="assets/img/fig-method.webp?v=nv1" aria-label="Enlarge Figure 2">
+      <img style="aspect-ratio:2400/988" src="assets/img/fig-method-1200.webp?v=nv1" srcset="assets/img/fig-method-1200.webp?v=nv1 1200w, assets/img/fig-method.webp?v=nv1 2400w" sizes="(min-width: 1440px) 1180px, 100vw" width="2400" height="988" alt="Figure 2. Stage 1, Imagine: the frozen reasoner encodes a caption followed by learnable queries, which form the latent gateway; the frozen video generator reads only the query states to predict future video. Stage 2, Act: without the generator, an action expert reads the visual and query states of every reasoner layer and denoises an action chunk. Right: the attention masks of both stages." loading="lazy" decoding="async">
+      <span class="zoom" aria-hidden="true"><svg><use href="#i-zoom"/></svg></span>
+    </button>
+    <p class="pf-hint">Tap the figure to enlarge it.</p>
+    <figcaption><b>Fig.&nbsp;2 · Overview.</b> Stage 1 (Imagine): learnable queries Q<sub>0</sub> appended to the caption form the latent gateway between the frozen reasoner and generator, and only Q<sub>0</sub> is trained by the generator’s flow-matching loss. Stage 2 (Act): without the generator, an action expert denoises actions from the robot state by reading only the visual and query states (V<sub><i>l</i></sub>, Q<sub><i>l</i></sub>) of every reasoner layer. Bars are layers and columns are tokens. Right: attention masks (filled cell: the row token attends to the column token).</figcaption>
+  </figure>
+
+  <div class="blk" id="stage1" data-toc="2.1 Stage 1 · Imagine" data-sub>
+    <div class="bh"><span class="bnum">2.1</span><h3>Stage 1 · Imagine: <em class="a">train only the queries.</em></h3></div>
+    <div class="claim">
+      <div class="claim-t">
+        <ol class="steps">
+          <li><b>Two streams.</b> <span class="nw">Cosmos3-Nano</span> has a reasoner, a <span class="nw">vision-language</span> model that encodes the prompt into conditioning states at every layer, and a generator that denoises the latent frames of a video VAE while attending to those states.</li>
+          <li><b>Append queries.</b> Stage 1 appends N learnable query embeddings Q<sub>0</sub> to the input of the reasoner, after the prompt, and the reasoner processes them like prompt tokens, without any additional encoder.</li>
+          <li><b>Imagine through them alone.</b> On <span class="nw">image-to-video</span> clips, the generator predicts the future latent frames from the clean first frame through the query states alone.</li>
+          <li><b>Train only Q<sub>0</sub>.</b> Only Q<sub>0</sub> is optimized, with the generator’s native denoising objective; the reasoner, the generator and the VAE stay frozen. The gateway thus learns to express what the caption implies about the future scene in the conditioning space of the generator.</li>
+        </ol>
+      </div>
+      <dl class="facts rv">
+        <div><dt>256</dt><dd>learnable queries</dd></div>
+        <div><dt>1.05M</dt><dd>trained parameters</dd></div>
+        <div><dt>62.5k</dt><dd>steps of 384 clips</dd></div>
+        <div><dt class="fz"><svg class="snow" aria-hidden="true"><use href="#i-snow"/></svg>Frozen</dt><dd>reasoner, generator and VAE</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="blk" id="mask" data-toc="2.2 One attention mask" data-sub>
+    <div class="bh"><span class="bnum">2.2</span><h3>One attention mask, <em class="a">every layer.</em></h3></div>
+    <div class="claim claim-mask">
+      <div class="claim-t">
+        <p>The gateway changes nothing in the world model except its attention mask, which is the same in every layer. The prompt attends causally to itself, the queries attend to the prompt and to each other, and the generator attends only to the queries and to itself. The queries are therefore the sole conditioning interface between reasoner and generator, and because the prompt states do not depend on the queries, the frozen reasoner encodes the prompt only once.</p>
+        <div class="rule-box">
+        <p class="rule" role="math" aria-label="N of p is the prompt tokens up to p; N of q is the prompt and the queries; N of x is the queries and the generator tokens"><span>𝒩(p) = {p′ ∈ 𝒫 : p′ ≤ p}</span><span>𝒩(q) = 𝒫 ∪ 𝒬</span><span>𝒩(x) = 𝒬 ∪ 𝒳</span></p>
+        <p class="rule-key">𝒫 prompt tokens · 𝒬 queries · 𝒳 generator tokens; 𝒩(i) is the set a token i attends to.</p>
+        <p class="mask-legend">Filled cell in the grid: the row token attends to the column token. <span class="qk"><i aria-hidden="true"></i>query columns: the gateway</span></p>
+        </div>
+      </div>
+      <div class="mask-fig rv" data-mask>
+        <div class="seg" role="tablist" aria-label="Attention mask by stage">
+          <button type="button" role="tab" id="mtab1" aria-controls="mpanel1" aria-selected="true">Stage 1 · Imagine</button>
+          <button type="button" role="tab" id="mtab2" aria-controls="mpanel2" aria-selected="false" tabindex="-1">Stage 2 · Act</button>
+        </div>
+        <div class="mask-stage">
+          <div class="mask-panel on" id="mpanel1" role="tabpanel" aria-labelledby="mtab1">
+<svg class="mask-svg" id="mask1" viewBox="0 0 380 340" role="img" aria-labelledby="mask1-t mask1-d">
+<title id="mask1-t">Stage 1 attention mask</title><desc id="mask1-d">Rows and columns are text, query and video tokens. Text attends causally to text; queries attend to text and queries; video attends only to queries and video.</desc>
+<rect class="qband" x="176.5" y="58.5" width="74.0" height="257.0" rx="5"/>
+<rect class="f-text" x="102.5" y="64.5" width="20" height="20" rx="3"/>
+<rect class="e" x="125.5" y="64.5" width="20" height="20" rx="3"/>
+<rect class="e" x="148.5" y="64.5" width="20" height="20" rx="3"/>
+<rect class="e" x="180.5" y="64.5" width="20" height="20" rx="3"/>
+<rect class="e" x="203.5" y="64.5" width="20" height="20" rx="3"/>
+<rect class="e" x="226.5" y="64.5" width="20" height="20" rx="3"/>
+<rect class="e" x="258.5" y="64.5" width="20" height="20" rx="3"/>
+<rect class="e" x="281.5" y="64.5" width="20" height="20" rx="3"/>
+<rect class="e" x="304.5" y="64.5" width="20" height="20" rx="3"/>
+<rect class="e" x="327.5" y="64.5" width="20" height="20" rx="3"/>
+<rect class="f-text" x="102.5" y="87.5" width="20" height="20" rx="3"/>
+<rect class="f-text" x="125.5" y="87.5" width="20" height="20" rx="3"/>
+<rect class="e" x="148.5" y="87.5" width="20" height="20" rx="3"/>
+<rect class="e" x="180.5" y="87.5" width="20" height="20" rx="3"/>
+<rect class="e" x="203.5" y="87.5" width="20" height="20" rx="3"/>
+<rect class="e" x="226.5" y="87.5" width="20" height="20" rx="3"/>
+<rect class="e" x="258.5" y="87.5" width="20" height="20" rx="3"/>
+<rect class="e" x="281.5" y="87.5" width="20" height="20" rx="3"/>
+<rect class="e" x="304.5" y="87.5" width="20" height="20" rx="3"/>
+<rect class="e" x="327.5" y="87.5" width="20" height="20" rx="3"/>
+<rect class="f-text" x="102.5" y="110.5" width="20" height="20" rx="3"/>
+<rect class="f-text" x="125.5" y="110.5" width="20" height="20" rx="3"/>
+<rect class="f-text" x="148.5" y="110.5" width="20" height="20" rx="3"/>
+<rect class="e" x="180.5" y="110.5" width="20" height="20" rx="3"/>
+<rect class="e" x="203.5" y="110.5" width="20" height="20" rx="3"/>
+<rect class="e" x="226.5" y="110.5" width="20" height="20" rx="3"/>
+<rect class="e" x="258.5" y="110.5" width="20" height="20" rx="3"/>
+<rect class="e" x="281.5" y="110.5" width="20" height="20" rx="3"/>
+<rect class="e" x="304.5" y="110.5" width="20" height="20" rx="3"/>
+<rect class="e" x="327.5" y="110.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="102.5" y="142.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="125.5" y="142.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="148.5" y="142.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="180.5" y="142.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="203.5" y="142.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="226.5" y="142.5" width="20" height="20" rx="3"/>
+<rect class="e" x="258.5" y="142.5" width="20" height="20" rx="3"/>
+<rect class="e" x="281.5" y="142.5" width="20" height="20" rx="3"/>
+<rect class="e" x="304.5" y="142.5" width="20" height="20" rx="3"/>
+<rect class="e" x="327.5" y="142.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="102.5" y="165.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="125.5" y="165.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="148.5" y="165.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="180.5" y="165.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="203.5" y="165.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="226.5" y="165.5" width="20" height="20" rx="3"/>
+<rect class="e" x="258.5" y="165.5" width="20" height="20" rx="3"/>
+<rect class="e" x="281.5" y="165.5" width="20" height="20" rx="3"/>
+<rect class="e" x="304.5" y="165.5" width="20" height="20" rx="3"/>
+<rect class="e" x="327.5" y="165.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="102.5" y="188.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="125.5" y="188.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="148.5" y="188.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="180.5" y="188.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="203.5" y="188.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="226.5" y="188.5" width="20" height="20" rx="3"/>
+<rect class="e" x="258.5" y="188.5" width="20" height="20" rx="3"/>
+<rect class="e" x="281.5" y="188.5" width="20" height="20" rx="3"/>
+<rect class="e" x="304.5" y="188.5" width="20" height="20" rx="3"/>
+<rect class="e" x="327.5" y="188.5" width="20" height="20" rx="3"/>
+<rect class="e" x="102.5" y="220.5" width="20" height="20" rx="3"/>
+<rect class="e" x="125.5" y="220.5" width="20" height="20" rx="3"/>
+<rect class="e" x="148.5" y="220.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="180.5" y="220.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="203.5" y="220.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="226.5" y="220.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="258.5" y="220.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="281.5" y="220.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="304.5" y="220.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="327.5" y="220.5" width="20" height="20" rx="3"/>
+<rect class="e" x="102.5" y="243.5" width="20" height="20" rx="3"/>
+<rect class="e" x="125.5" y="243.5" width="20" height="20" rx="3"/>
+<rect class="e" x="148.5" y="243.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="180.5" y="243.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="203.5" y="243.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="226.5" y="243.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="258.5" y="243.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="281.5" y="243.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="304.5" y="243.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="327.5" y="243.5" width="20" height="20" rx="3"/>
+<rect class="e" x="102.5" y="266.5" width="20" height="20" rx="3"/>
+<rect class="e" x="125.5" y="266.5" width="20" height="20" rx="3"/>
+<rect class="e" x="148.5" y="266.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="180.5" y="266.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="203.5" y="266.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="226.5" y="266.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="258.5" y="266.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="281.5" y="266.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="304.5" y="266.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="327.5" y="266.5" width="20" height="20" rx="3"/>
+<rect class="e" x="102.5" y="289.5" width="20" height="20" rx="3"/>
+<rect class="e" x="125.5" y="289.5" width="20" height="20" rx="3"/>
+<rect class="e" x="148.5" y="289.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="180.5" y="289.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="203.5" y="289.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="226.5" y="289.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="258.5" y="289.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="281.5" y="289.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="304.5" y="289.5" width="20" height="20" rx="3"/>
+<rect class="f-video" x="327.5" y="289.5" width="20" height="20" rx="3"/>
+<text class="ml ml-text" x="135.5" y="50.5" text-anchor="middle">text</text>
+<text class="ml ml-text" x="90.5" y="97.5" text-anchor="end" dominant-baseline="middle">text</text>
+<text class="ml ml-query" x="213.5" y="50.5" text-anchor="middle">query</text>
+<text class="ml ml-query" x="90.5" y="175.5" text-anchor="end" dominant-baseline="middle">query</text>
+<text class="ml ml-video" x="303.0" y="50.5" text-anchor="middle">video</text>
+<text class="ml ml-video" x="90.5" y="265.0" text-anchor="end" dominant-baseline="middle">video</text>
+</svg>
+            <p class="mask-note">The generator (video rows) reads only the queries and itself; no video row reaches a text column.</p>
+          </div>
+          <div class="mask-panel" id="mpanel2" role="tabpanel" aria-labelledby="mtab2">
+<svg class="mask-svg" id="mask2" viewBox="0 0 380 340" role="img" aria-labelledby="mask2-t mask2-d">
+<title id="mask2-t">Stage 2 attention mask</title><desc id="mask2-d">Rows and columns are vision, text, query and action-expert tokens. Vision attends causally to vision; text attends to vision and causally to text; queries attend to vision, text and queries; the expert attends to vision, queries and itself, never to text.</desc>
+<rect class="qband" x="192.5" y="42.5" width="74.0" height="289.0" rx="5"/>
+<rect class="f-vision" x="86.5" y="48.5" width="20" height="20" rx="3"/>
+<rect class="e" x="109.5" y="48.5" width="20" height="20" rx="3"/>
+<rect class="e" x="141.5" y="48.5" width="20" height="20" rx="3"/>
+<rect class="e" x="164.5" y="48.5" width="20" height="20" rx="3"/>
+<rect class="e" x="196.5" y="48.5" width="20" height="20" rx="3"/>
+<rect class="e" x="219.5" y="48.5" width="20" height="20" rx="3"/>
+<rect class="e" x="242.5" y="48.5" width="20" height="20" rx="3"/>
+<rect class="e" x="274.5" y="48.5" width="20" height="20" rx="3"/>
+<rect class="e" x="297.5" y="48.5" width="20" height="20" rx="3"/>
+<rect class="e" x="320.5" y="48.5" width="20" height="20" rx="3"/>
+<rect class="e" x="343.5" y="48.5" width="20" height="20" rx="3"/>
+<rect class="f-vision" x="86.5" y="71.5" width="20" height="20" rx="3"/>
+<rect class="f-vision" x="109.5" y="71.5" width="20" height="20" rx="3"/>
+<rect class="e" x="141.5" y="71.5" width="20" height="20" rx="3"/>
+<rect class="e" x="164.5" y="71.5" width="20" height="20" rx="3"/>
+<rect class="e" x="196.5" y="71.5" width="20" height="20" rx="3"/>
+<rect class="e" x="219.5" y="71.5" width="20" height="20" rx="3"/>
+<rect class="e" x="242.5" y="71.5" width="20" height="20" rx="3"/>
+<rect class="e" x="274.5" y="71.5" width="20" height="20" rx="3"/>
+<rect class="e" x="297.5" y="71.5" width="20" height="20" rx="3"/>
+<rect class="e" x="320.5" y="71.5" width="20" height="20" rx="3"/>
+<rect class="e" x="343.5" y="71.5" width="20" height="20" rx="3"/>
+<rect class="f-text" x="86.5" y="103.5" width="20" height="20" rx="3"/>
+<rect class="f-text" x="109.5" y="103.5" width="20" height="20" rx="3"/>
+<rect class="f-text" x="141.5" y="103.5" width="20" height="20" rx="3"/>
+<rect class="e" x="164.5" y="103.5" width="20" height="20" rx="3"/>
+<rect class="e" x="196.5" y="103.5" width="20" height="20" rx="3"/>
+<rect class="e" x="219.5" y="103.5" width="20" height="20" rx="3"/>
+<rect class="e" x="242.5" y="103.5" width="20" height="20" rx="3"/>
+<rect class="e" x="274.5" y="103.5" width="20" height="20" rx="3"/>
+<rect class="e" x="297.5" y="103.5" width="20" height="20" rx="3"/>
+<rect class="e" x="320.5" y="103.5" width="20" height="20" rx="3"/>
+<rect class="e" x="343.5" y="103.5" width="20" height="20" rx="3"/>
+<rect class="f-text" x="86.5" y="126.5" width="20" height="20" rx="3"/>
+<rect class="f-text" x="109.5" y="126.5" width="20" height="20" rx="3"/>
+<rect class="f-text" x="141.5" y="126.5" width="20" height="20" rx="3"/>
+<rect class="f-text" x="164.5" y="126.5" width="20" height="20" rx="3"/>
+<rect class="e" x="196.5" y="126.5" width="20" height="20" rx="3"/>
+<rect class="e" x="219.5" y="126.5" width="20" height="20" rx="3"/>
+<rect class="e" x="242.5" y="126.5" width="20" height="20" rx="3"/>
+<rect class="e" x="274.5" y="126.5" width="20" height="20" rx="3"/>
+<rect class="e" x="297.5" y="126.5" width="20" height="20" rx="3"/>
+<rect class="e" x="320.5" y="126.5" width="20" height="20" rx="3"/>
+<rect class="e" x="343.5" y="126.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="86.5" y="158.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="109.5" y="158.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="141.5" y="158.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="164.5" y="158.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="196.5" y="158.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="219.5" y="158.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="242.5" y="158.5" width="20" height="20" rx="3"/>
+<rect class="e" x="274.5" y="158.5" width="20" height="20" rx="3"/>
+<rect class="e" x="297.5" y="158.5" width="20" height="20" rx="3"/>
+<rect class="e" x="320.5" y="158.5" width="20" height="20" rx="3"/>
+<rect class="e" x="343.5" y="158.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="86.5" y="181.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="109.5" y="181.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="141.5" y="181.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="164.5" y="181.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="196.5" y="181.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="219.5" y="181.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="242.5" y="181.5" width="20" height="20" rx="3"/>
+<rect class="e" x="274.5" y="181.5" width="20" height="20" rx="3"/>
+<rect class="e" x="297.5" y="181.5" width="20" height="20" rx="3"/>
+<rect class="e" x="320.5" y="181.5" width="20" height="20" rx="3"/>
+<rect class="e" x="343.5" y="181.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="86.5" y="204.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="109.5" y="204.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="141.5" y="204.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="164.5" y="204.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="196.5" y="204.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="219.5" y="204.5" width="20" height="20" rx="3"/>
+<rect class="f-query" x="242.5" y="204.5" width="20" height="20" rx="3"/>
+<rect class="e" x="274.5" y="204.5" width="20" height="20" rx="3"/>
+<rect class="e" x="297.5" y="204.5" width="20" height="20" rx="3"/>
+<rect class="e" x="320.5" y="204.5" width="20" height="20" rx="3"/>
+<rect class="e" x="343.5" y="204.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="86.5" y="236.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="109.5" y="236.5" width="20" height="20" rx="3"/>
+<rect class="e" x="141.5" y="236.5" width="20" height="20" rx="3"/>
+<rect class="e" x="164.5" y="236.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="196.5" y="236.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="219.5" y="236.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="242.5" y="236.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="274.5" y="236.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="297.5" y="236.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="320.5" y="236.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="343.5" y="236.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="86.5" y="259.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="109.5" y="259.5" width="20" height="20" rx="3"/>
+<rect class="e" x="141.5" y="259.5" width="20" height="20" rx="3"/>
+<rect class="e" x="164.5" y="259.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="196.5" y="259.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="219.5" y="259.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="242.5" y="259.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="274.5" y="259.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="297.5" y="259.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="320.5" y="259.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="343.5" y="259.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="86.5" y="282.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="109.5" y="282.5" width="20" height="20" rx="3"/>
+<rect class="e" x="141.5" y="282.5" width="20" height="20" rx="3"/>
+<rect class="e" x="164.5" y="282.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="196.5" y="282.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="219.5" y="282.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="242.5" y="282.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="274.5" y="282.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="297.5" y="282.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="320.5" y="282.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="343.5" y="282.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="86.5" y="305.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="109.5" y="305.5" width="20" height="20" rx="3"/>
+<rect class="e" x="141.5" y="305.5" width="20" height="20" rx="3"/>
+<rect class="e" x="164.5" y="305.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="196.5" y="305.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="219.5" y="305.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="242.5" y="305.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="274.5" y="305.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="297.5" y="305.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="320.5" y="305.5" width="20" height="20" rx="3"/>
+<rect class="f-expert" x="343.5" y="305.5" width="20" height="20" rx="3"/>
+<text class="ml ml-vision" x="108.0" y="34.5" text-anchor="middle">vision</text>
+<text class="ml ml-vision" x="74.5" y="70.0" text-anchor="end" dominant-baseline="middle">vision</text>
+<text class="ml ml-text" x="163.0" y="34.5" text-anchor="middle">text</text>
+<text class="ml ml-text" x="74.5" y="125.0" text-anchor="end" dominant-baseline="middle">text</text>
+<text class="ml ml-query" x="229.5" y="34.5" text-anchor="middle">query</text>
+<text class="ml ml-query" x="74.5" y="191.5" text-anchor="end" dominant-baseline="middle">query</text>
+<text class="ml ml-expert" x="319.0" y="34.5" text-anchor="middle">expert</text>
+<text class="ml ml-expert" x="74.5" y="281.0" text-anchor="end" dominant-baseline="middle">expert</text>
+</svg>
+            <p class="mask-note">Stage 2 keeps the rule and adds the action expert. The camera views come first and the instruction follows, so under the causal mask the visual states never see the instruction, while the queries attend to both. The expert attends to the visual and query states, never to the text.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="blk" id="stage2" data-toc="2.3 Stage 2 · Act" data-sub>
+    <div class="bh"><span class="bnum">2.3</span><h3>Stage 2 · Act: <em class="a">drop the generator, keep the gateway.</em></h3></div>
+    <div class="claim">
+      <div class="claim-t">
+        <ol class="steps">
+          <li><b>Drop the generator.</b> Stage 2 discards the generator and the VAE. The prompt is now the camera views followed by the instruction, and the queries initialized from Stage 1 follow it under the same mask, so the instruction leaves the reasoner only through the gateway.</li>
+          <li><b>Attach an action expert.</b> A lightweight action expert takes a robot-state token and 16 noisy action tokens; in each layer they attend to each other and cross-attend to the visual and query states of the same reasoner layer, never to the text states. The visual states give the expert direct access to spatial details, while the task semantics reach it only through the queries.</li>
+          <li><b>Train with actions alone.</b> The expert, the queries and the reasoner are trained jointly with a flow-matching action loss: first midtrained across embodiments in a unified end-effector action space with action supervision alone, then post-trained on each benchmark.</li>
+          <li><b>Act in one pass.</b> At inference, one reasoner pass produces every context, and the expert integrates the flow from noise to an action chunk in 10 Euler steps.</li>
+        </ol>
+      </div>
+      <div class="claim-side">
+        <dl class="facts rv">
+          <div><dt>1.3B</dt><dd>action expert parameters</dd></div>
+          <div><dt>16</dt><dd>actions per chunk</dd></div>
+          <div><dt>10</dt><dd>Euler steps at inference</dd></div>
+          <div><dt>9B <span class="dim">/ 16B</span></dt><dd>policy vs <span class="nw">Cosmos3-Nano</span> parameters</dd></div>
+        </dl>
+        <p class="callout rv">The policy generates no video, in training or in inference.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="blk" id="data" data-toc="2.4 Training data" data-sub>
+    <div class="bh"><span class="bnum">2.4</span><h3>Training data: <em class="a">2.84M clips to imagine, 203k episodes to act.</em></h3></div>
+    <ol class="steps steps-2">
+      <li><b>Stage 1: 2.84M clips.</b> The gateway trains on 2.84M video clips (94M frames, about 3,000 hours) from 10 datasets and 50 sources: web videos, egocentric videos, and robot demonstrations.</li>
+      <li><b>Cleaned and captioned.</b> A deterministic pipeline removes exact duplicates and frozen, blank, flickering, cut, blurry, and low-motion clips; a <span class="nw">vision-language</span> model then describes the current action in robot and egocentric clips and the visible motion in web clips.</li>
+      <li><b>Stage 2: 203k episodes.</b> The policy midtrains on 203k robot episodes (16.9M frames) from 22 datasets and 9 embodiments, then post-trains on the training demonstrations of each benchmark.</li>
+      <li><b>No test states.</b> No training episode starts from an evaluation initial state.</li>
+    </ol>
+    <div class="sources rv" role="list">
+      <p role="listitem"><b>1.09M</b> web clips</p>
+      <p role="listitem"><b>0.16M</b> egocentric clips</p>
+      <p role="listitem"><b>1.59M</b> robot clips</p>
+    </div>
+    <figure class="paperfig wide rv">
+      <button type="button" class="pf-img" data-zoom="assets/img/fig-data.webp?v=nv1" aria-label="Enlarge Figure 3">
+        <img style="aspect-ratio:2400/864" src="assets/img/fig-data-1200.webp?v=nv1" srcset="assets/img/fig-data-1200.webp?v=nv1 1200w, assets/img/fig-data.webp?v=nv1 2400w" sizes="(min-width: 1440px) 1180px, 100vw" width="2400" height="864" alt="Figure 3. A wheel of the ten Stage-1 datasets with their sampling weights and clip counts, surrounded by mosaics of sample web, egocentric and robot clips." loading="lazy" decoding="async">
+        <span class="zoom" aria-hidden="true"><svg><use href="#i-zoom"/></svg></span>
+      </button>
+      <p class="pf-hint">Tap the figure to enlarge it.</p>
+      <figcaption><b>Fig.&nbsp;3 · <span class="nw">Stage-1</span> training data.</b> 2.84M video clips (94M frames, about 3,000 hours) from 10 datasets and 50 sources: web videos (VidGen-1M, OpenVid-1M), egocentric videos (EgoVerse, RekaDaily), and robot demonstrations (RoVid-X, Open X-Embodiment, <span class="nw">LIBERO-90</span>, BridgeData V2, DROID, and RoboCOIN). The wheel gives each dataset’s sampling weight and clip count; the mosaics show sample clips.</figcaption>
+    </figure>
+  </div>
+
+  <blockquote class="bridge rv"><p>Without the generator, the policy has 9B parameters, against 16B for <span class="nw">Cosmos3-Nano</span>, and one reasoner pass serves each action chunk. <em class="a">What does that cost in imagination, and what does it buy?</em></p></blockquote>
+</div>
+</section>
+
+<!-- 03 Results -->
+<section class="sec" id="results" data-toc="03 Results" aria-labelledby="h-results">
+<div class="wrap">
+  <p class="eyebrow"><span class="n">03</span><span class="s">/</span>Results</p>
+  <h2 id="h-results">Competitive with the best. <em class="a">Beats or matches its 16B base.</em></h2>
+  <p class="lede">Four simulation benchmarks and a real UR7e robot. The gateway keeps the world model’s imagination, and the 9B policy that acts through it is competitive with the best baselines in simulation, beats or matches <span class="nw">Cosmos3-Nano</span> on all four benchmarks, and reaches 81.0% on five real-world tasks.</p>
+
+  <div class="findings">
+    <a class="fcard rv" href="#imagine">
+      <p class="fc-top"><span class="fnum">1</span><span class="ftag">Imagination</span></p>
+      <div class="fm">
+        <p class="fmet"><b class="o">1133</b><span class="vs"> vs </span><span class="c">1390</span></p>
+        <p class="fmu">robot FVD, ours vs <span class="nw">Cosmos3-Nano</span> · lower is better</p>
+      </div>
+      <h3 class="h4">The gateway keeps the world model’s imagination.</h3>
+      <p class="fev">Through about 1M parameters of queries alone, the frozen generator reaches a lower FVD than the original <span class="nw">Cosmos3-Nano</span> on robot and egocentric video; the original stays slightly better on web video.</p>
+      <p class="fgo">→ 3.1 Does it still imagine?</p>
+    </a>
+    <a class="fcard rv" href="#sim">
+      <p class="fc-top"><span class="fnum">2</span><span class="ftag">Four benchmarks</span></p>
+      <div class="fm">
+        <ul class="fmini">
+          <li><b class="o">99.1</b><span>LIBERO · 0.1 below <span class="nw">Being-H0.7</span></span></li>
+          <li><b class="o">91.5</b><span><span class="nw">LIBERO-Plus</span> · mean of seven perturbations</span></li>
+          <li><b class="o">77.9</b><span>SimplerEnv Google VA · tied for first</span></li>
+          <li><b class="o">90.8</b><span>RoboTwin 2.0 · within 0.1 of the best</span></li>
+        </ul>
+      </div>
+      <h3 class="h4">Within 1 point of the best in six of seven settings.</h3>
+      <p class="fev">Success rates (%) from Table&nbsp;1, against VLAs and video- and latent-based WAMs.</p>
+      <p class="fgo">→ 3.2 Four benchmarks</p>
+    </a>
+    <a class="fcard rv" href="#sim">
+      <p class="fc-top"><span class="fnum">3</span><span class="ftag">Robustness</span></p>
+      <div class="fm">
+        <p class="fmet"><b class="o">88.1%</b></p>
+        <p class="fmu"><span class="nw">LIBERO-Plus</span>, perturbed robot initial states</p>
+      </div>
+      <h3 class="h4">Most robust to perturbed robot initial states.</h3>
+      <p class="fev">It is 10.7 points above the next method, although its training data contain no such perturbations.</p>
+      <p class="fgo">→ 3.2 Four benchmarks</p>
+    </a>
+    <a class="fcard rv" href="#base">
+      <p class="fc-top"><span class="fnum">4</span><span class="ftag">Versus its base</span></p>
+      <div class="fm">
+        <p class="fmet"><b class="o">9B</b><span class="vs"> vs </span><span class="c">16B</span></p>
+        <p class="fmu">parameters, ours vs <span class="nw">Cosmos3-Nano</span></p>
+      </div>
+      <h3 class="h4">Ahead of its 16B base on three benchmarks, on par on the fourth.</h3>
+      <p class="fev">It leads <span class="nw">Cosmos3-Nano</span> on LIBERO (+1.4 points), RoboTwin 2.0 (+4.9) and SimplerEnv (+1.6 to +7.6), and is on par on <span class="nw">LIBERO-Plus</span> (+0.8).</p>
+      <p class="fgo">→ 3.2 Versus its 16B base</p>
+    </a>
+    <a class="fcard rv" href="#efficiency">
+      <p class="fc-top"><span class="fnum">5</span><span class="ftag">Efficiency</span></p>
+      <div class="fm">
+        <p class="fmet"><b class="o">183</b><span class="vs"> vs </span><span class="c">497</span></p>
+        <p class="fmu">×10<sup>18</sup> post-training FLOPs, ours vs the midtrained <span class="nw">Cosmos3-Nano</span></p>
+      </div>
+      <h3 class="h4">Cheaper to train, 5× faster to act.</h3>
+      <p class="fev">At matched SimplerEnv success (65.4% vs 64.4%), it needs 2.7× fewer post-training FLOPs than the midtrained <span class="nw">Cosmos3-Nano</span> and predicts an action chunk 5.0× faster.</p>
+      <p class="fgo">→ 3.4 Efficiency</p>
+    </a>
+    <a class="fcard rv" href="#real">
+      <p class="fc-top"><span class="fnum">6</span><span class="ftag">Real robot</span></p>
+      <div class="fm">
+        <p class="fmet"><b class="o">81.0</b><span class="vs"> vs </span><span class="p">54.5</span></p>
+        <p class="fmu">% average success, ours vs π<sub>0.5</sub></p>
+      </div>
+      <h3 class="h4">Best on all five real-world tasks.</h3>
+      <p class="fev">On a UR7e arm it averages 26.5 points above π<sub>0.5</sub>, with 40 trials per task and method.</p>
+      <p class="fgo">→ 3.5 Real robot</p>
+    </a>
+  </div>
+
+  <!-- 3.1 -->
+  <div class="blk" id="imagine" data-toc="3.1 Does it still imagine?" data-sub>
+    <div class="bh"><span class="bnum">3.1</span><h3>Does the gateway <em class="a">still imagine?</em></h3><p class="key"><b>1133</b><span class="kv"> vs <span class="c">1390</span></span><small>robot FVD ↓, ours vs <span class="nw">Cosmos3-Nano</span></small></p></div>
+    <p class="blede">If the gateway captures what the generator needs from the reasoner, the frozen generator should still predict the future well through it alone. The test uses 120 <span class="nw">image-to-video</span> cases with ground-truth futures, 40 each from web, egocentric and robot video, and compares the gateway with the original <span class="nw">Cosmos3-Nano</span> under our training-style prompt, where the generator reads all text states of the reasoner.</p>
+    <div class="split split-t2">
+      <div class="rv">
+<div class="tbl-wrap sticky-col" data-more="Scroll sideways for more columns">
+<table class="t t2">
+<caption class="vh">Table&nbsp;2 excerpt: future prediction and caption alignment on 120 test cases</caption>
+<colgroup><col></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup><colgroup span="1"></colgroup>
+<thead>
+<tr class="h1"><th scope="col" rowspan="2" class="mth">Domain</th><th scope="colgroup" colspan="2">FVD ↓</th><th scope="colgroup" colspan="2" class="dv">Alignment ↑</th><th scope="col" rowspan="2" class="dv gtc">GT<br>alignment</th></tr>
+<tr class="h2"><th scope="col"><span class="nm-base"><span class="nw">Cosmos3-Nano</span></span></th><th scope="col" class="oc"><span class="nm-ours">Ours</span></th><th scope="col" class="dv"><span class="nm-base"><span class="nw">Cosmos3-Nano</span></span></th><th scope="col" class="oc"><span class="nm-ours">Ours</span></th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Web</th><td><b>1124</b></td><td class="oc">1137</td><td class="dv"><b>4.55</b></td><td class="oc">4.45</td><td class="gt dv gtc">4.80</td></tr>
+<tr><th scope="row">Egocentric</th><td>1417</td><td class="oc"><b>1285</b></td><td class="dv">3.64</td><td class="oc"><b>3.71</b></td><td class="gt dv gtc">4.97</td></tr>
+<tr><th scope="row">Robot</th><td>1390</td><td class="oc"><b>1133</b></td><td class="dv">3.88</td><td class="oc"><b>4.11</b></td><td class="gt dv gtc">5.00</td></tr>
+</tbody>
+</table>
+</div>
+        <p class="note">From Table&nbsp;2 of the paper. Alignment: VLM score from 1 to 5; GT scores the real clips<span class="gt-note"> (web 4.80, egocentric 4.97, robot 5.00)</span>. <span class="nw">Cosmos3-Nano</span> reads all text states of the reasoner; ours reads only the gateway.</p>
+      </div>
+      <div class="t2-text rv">
+        <p>With only about 1M added parameters, the gateway reaches a lower FVD on robot and egocentric video, most on robot video, while the original model stays slightly better on web video. A blind VLM judge rates both on par in caption following (4.09 vs 4.02 of 5).</p>
+        <figure class="chart chart-fvd">
+          <p class="legend legend-top"><span><i class="sw sw-o"></i>Ours, through the gateway</span><span><i class="sw sw-c"></i><span class="nw">Cosmos3-Nano</span></span></p>
+          <div class="pairs bars" role="list" aria-label="FVD by domain, lower is better">
+            <div class="pair" role="listitem" aria-label="Web: ours 1137, Cosmos3-Nano 1124"><p class="pl">Web</p><div class="pb"><span class="bt"><span class="bf o" style="--v:75.80"></span></span><span class="bv o">1137</span></div><div class="pb"><span class="bt"><span class="bf c" style="--v:74.93"></span></span><span class="bv c">1124</span></div></div>
+            <div class="pair" role="listitem" aria-label="Egocentric: ours 1285, Cosmos3-Nano 1417"><p class="pl">Egocentric</p><div class="pb"><span class="bt"><span class="bf o" style="--v:85.67"></span></span><span class="bv o">1285</span></div><div class="pb"><span class="bt"><span class="bf c" style="--v:94.47"></span></span><span class="bv c">1417</span></div></div>
+            <div class="pair" role="listitem" aria-label="Robot: ours 1133, Cosmos3-Nano 1390"><p class="pl">Robot</p><div class="pb"><span class="bt"><span class="bf o" style="--v:75.53"></span></span><span class="bv o">1133</span></div><div class="pb"><span class="bt"><span class="bf c" style="--v:92.67"></span></span><span class="bv c">1390</span></div></div>
+          </div>
+          <div class="axis axis-fvd" aria-hidden="true"><span style="left:0%">0</span><span style="left:33.333%">500</span><span style="left:66.667%">1000</span><span style="left:100%">1500</span></div>
+          <p class="axis-t" aria-hidden="true">FVD from Table&nbsp;2 · lower is better, so shorter bars win</p>
+        </figure>
+      </div>
+    </div>
+
+    <div class="browser rv" id="futures" data-browser>
+      <div class="br-top">
+        <div class="seg" role="tablist" aria-label="Filter cases by domain">
+          <button type="button" role="tab" aria-selected="true" aria-controls="futPanel" data-f="all">All</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="futPanel" tabindex="-1" data-f="web">Web</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="futPanel" tabindex="-1" data-f="ego">Egocentric</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="futPanel" tabindex="-1" data-f="robot">Robot</button>
+        </div>
+        <div class="br-nav">
+          <button type="button" class="cb" data-act="prev" aria-label="Previous case"><svg aria-hidden="true"><use href="#i-prev"/></svg></button>
+          <span class="counter mono" aria-live="polite" data-fmt="{i} / {n}">1 / 6</span>
+          <button type="button" class="cb" data-act="next" aria-label="Next case"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+        </div>
+      </div>
+      <div class="thumbs" role="group" aria-label="Cases">
+<button class="thumb" type="button" data-key="goat" data-domain="web" data-domain-label="Web" data-src="assets/video/cmp-goat.mp4" data-src-v="assets/video/cmp-goat-v.mp4" data-poster="assets/img/cmp-goat-poster.webp" data-poster-v="assets/img/cmp-goat-v-poster.webp" data-ar="1936/352" data-arv="640/1072" data-speed="0.67×" data-task="A shaggy gray-and-tan goat steps carefully to the right across pale rocks as the camera pans right to follow it." data-prompt="" data-foot-ours="The goat keeps a natural profile head, horns and legs." data-foot-base="Its hind legs lose their hooves and fade into smudges (frame 21), and from about frame 17 its head turns into a flat, frontal mask." data-also="Ours is slightly soft, with short horn stubs; a hind leg becomes a brown curl in frames 7–9, and the near front leg turns semi-transparent in frames 29–33." aria-pressed="true" aria-label="Web case: Goat"><img src="assets/img/cmp-goat-thumb.webp" alt="" width="240" height="180" loading="lazy" decoding="async"><span class="tl"><small>Web</small>Goat</span></button>
+<button class="thumb" type="button" data-key="lemon" data-domain="ego" data-domain-label="Egocentric" data-src="assets/video/cmp-lemon.mp4" data-src-v="assets/video/cmp-lemon-v.mp4" data-poster="assets/img/cmp-lemon-poster.webp" data-poster-v="assets/img/cmp-lemon-v-poster.webp" data-ar="1936/352" data-arv="640/1072" data-speed="1.6×" data-task="Squeeze lemon." data-prompt="Task: Squeeze lemon. Current action: The hands adjust a yellow lemon half above a small white cup, then the left hand moves away and returns while the right hand holds the lemon in place." data-foot-ours="Both hands stay opaque; the lemon and the cup stay distinct." data-foot-base="The left hand turns translucent, and the lemon and cup fuse into one blob (frame 32)." data-also="Ours lifts the left hand to the top of the frame from about frame 7 and holds it there, while in the ground truth both hands stay over the cup." aria-pressed="false" aria-label="Egocentric case: Lemon"><img src="assets/img/cmp-lemon-thumb.webp" alt="" width="240" height="180" loading="lazy" decoding="async"><span class="tl"><small>Egocentric</small>Lemon</span></button>
+<button class="thumb" type="button" data-key="ring" data-domain="robot" data-domain-label="Robot" data-src="assets/video/cmp-ring.mp4" data-src-v="assets/video/cmp-ring-v.mp4" data-poster="assets/img/cmp-ring-poster.webp" data-poster-v="assets/img/cmp-ring-v-poster.webp" data-ar="1552/512" data-arv="512/1552" data-speed="3.2×" data-task="Place the yellow ring onto the white post." data-prompt="Task: Place the yellow ring onto the white post. Current action: The robot raises its gripper and moves it to the right, stopping above the white rectangular fixture." data-foot-ours="The gripper stays rigid, with recognizable finger plates." data-foot-base="The gripper degrades into a dark tangle with an oversized yellow ring fused into it, and a grey block appears on the bare table (frame 24)." data-also="Ours omits the small green ring that the gripper carries in the ground truth (frames 13–33)." aria-pressed="false" aria-label="Robot case: Ring"><img src="assets/img/cmp-ring-thumb.webp" alt="" width="240" height="180" loading="lazy" decoding="async"><span class="tl"><small>Robot</small>Ring</span></button>
+<button class="thumb" type="button" data-key="scoop" data-domain="ego" data-domain-label="Egocentric" data-src="assets/video/cmp-scoop.mp4" data-src-v="assets/video/cmp-scoop-v.mp4" data-poster="assets/img/cmp-scoop-poster.webp" data-poster-v="assets/img/cmp-scoop-v-poster.webp" data-ar="1936/480" data-arv="640/1456" data-speed="1.6×" data-task="Scoop granular objects from one bowl to another." data-prompt="Task: Scoop granular objects from one bowl to another. Current action: The right hand moves a black measuring scoop from above the small bowl across the purple bowl, then places it on the black mat to the right and releases it." data-foot-ours="The long-handled scoop, the purple bowl and the small grain bowl stay three separate objects, as in the real clip." data-foot-base="The scoop and the small grain bowl fuse into one handle-less black goblet in the hand, and the small bowl disappears from the mat." data-also="Ours keeps the camera still while the real clip pans, and it keeps the scoop over the purple bowl instead of setting it down on the mat." aria-pressed="false" aria-label="Egocentric case: Scoop"><img src="assets/img/cmp-scoop-thumb.webp" alt="" width="240" height="180" loading="lazy" decoding="async"><span class="tl"><small>Egocentric</small>Scoop</span></button>
+<button class="thumb" type="button" data-key="cups" data-domain="robot" data-domain-label="Robot" data-src="assets/video/cmp-cups.mp4" data-src-v="assets/video/cmp-cups-v.mp4" data-poster="assets/img/cmp-cups-poster.webp" data-poster-v="assets/img/cmp-cups-v-poster.webp" data-ar="1552/512" data-arv="512/1552" data-speed="3.2×" data-task="Stack the red cup on the blue cup." data-prompt="Task: Stack the red cup on the blue cup. Current action: The robot lowers its gripper into the pink cup, briefly tilts and shifts it, then raises the gripper away." data-foot-ours="A coherent gripper lowers into the intact pink cup." data-foot-base="The arm becomes a shapeless dark mass bleeding into the blue cup (frame 5); by frame 16 the pink cup dissolves into streaks." data-also="Ours draws the arm as a plain black cylinder and comes straight down rather than diagonally; from about frame 28 it duplicates the pink cup." aria-pressed="false" aria-label="Robot case: Cups"><img src="assets/img/cmp-cups-thumb.webp" alt="" width="240" height="180" loading="lazy" decoding="async"><span class="tl"><small>Robot</small>Cups</span></button>
+<button class="thumb" type="button" data-key="peg" data-domain="robot" data-domain-label="Robot" data-src="assets/video/cmp-peg.mp4" data-src-v="assets/video/cmp-peg-v.mp4" data-poster="assets/img/cmp-peg-poster.webp" data-poster-v="assets/img/cmp-peg-v-poster.webp" data-ar="1552/512" data-arv="512/1552" data-speed="1.1×" data-task="Insert the peg into the horizontal hole in the box." data-prompt="Task: Insert the peg into the horizontal hole in the box. Current action: The robot lowers its gripper, grasps the white end of a red-and-white rectangular bar, and lifts and moves it toward the opening in the yellow block." data-foot-ours="Like the ground truth, the gripper lowers onto the real peg and grips it." data-foot-base="The hand becomes a flat bracket carrying a phantom red sliver (frame 4), then a translucent smear that never touches the real peg (frame 16)." data-also="Ours grips the red half of the peg rather than the white end, runs a few frames ahead of the ground truth, and tilts the peg and warps the box face in frames 28–33." aria-pressed="false" aria-label="Robot case: Peg"><img src="assets/img/cmp-peg-thumb.webp" alt="" width="240" height="180" loading="lazy" decoding="async"><span class="tl"><small>Robot</small>Peg</span></button>
+      </div>
+      <div class="tri-panel" id="futPanel" role="tabpanel" aria-label="Selected case">
+      <figure class="tri" data-tri data-mode="browser" style="--seam:.413%">
+        <div class="tri-head" aria-hidden="true"><span class="h-gt">Ground truth</span><span class="h-ours">Ours · through the gateway</span><span class="h-base"><span class="nw">Cosmos3-Nano</span></span></div>
+        <div class="tri-stage" tabindex="0" role="group" aria-label="Comparison player. Left and right arrow keys step one frame; space plays or pauses." style="--ar:1936/352;--arv:640/1072">
+          <video class="tri-video" muted loop playsinline autoplay preload="metadata" data-src="assets/video/cmp-goat.mp4" data-src-v="assets/video/cmp-goat-v.mp4" data-poster="assets/img/cmp-goat-poster.webp" data-poster-v="assets/img/cmp-goat-v-poster.webp" data-label="Generated futures, side by side: ground truth, ours through the gateway, and Cosmos3-Nano. Selected example from a held-out source. Domain:" aria-label="Generated futures, side by side: ground truth, ours through the gateway, and Cosmos3-Nano. Selected example from a held-out source. Domain: Web"></video>
+          <noscript><img class="nojs-poster" src="assets/img/cmp-goat-poster.webp" alt="" width="1936" height="352" loading="lazy"></noscript>
+          <div class="tri-chips" aria-hidden="true"><span class="vchip"><i class="d d-gt"></i>Ground truth</span><span class="vchip"><i class="d d-ours"></i>Ours</span><span class="vchip"><i class="d d-base"></i><span class="nw">Cosmos3-Nano</span></span></div>
+        </div>
+        <div class="ctrl" data-ctrl>
+          <button type="button" class="cb" data-act="play" aria-label="Play" data-label-play="Play" data-label-pause="Pause"><svg class="i-pl" aria-hidden="true"><use href="#i-play"/></svg><svg class="i-pa" aria-hidden="true"><use href="#i-pause"/></svg></button>
+          <button type="button" class="cb" data-act="back" aria-label="Previous frame"><svg aria-hidden="true"><use href="#i-stepb"/></svg></button>
+          <button type="button" class="cb" data-act="fwd" aria-label="Next frame"><svg aria-hidden="true"><use href="#i-stepf"/></svg></button>
+          <input class="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek">
+          <span class="readout mono" data-fmt="frame {f} / {n}" data-fmt-hold="frame 1 / {n} · shared input">frame 1 / 33 · shared input</span>
+        </div>
+        <div class="tri-foot">
+          <p class="f-gt"><span class="fl">Ground truth: </span><span class="ft">Real future.</span></p>
+          <p class="f-ours"><span class="fl">Ours: </span><span class="ft">The goat keeps a natural profile head, horns and legs.</span></p>
+          <p class="f-base"><span class="fl"><span class="nw">Cosmos3-Nano</span>: </span><span class="ft">Its hind legs lose their hooves and fade into smudges (frame 21), and from about frame 17 its head turns into a flat, frontal mask.</span></p>
+        </div>
+        <p class="also" data-cap="also"><b>Where ours falls short:</b> <span>Ours is slightly soft, with short horn stubs; a hind leg becomes a brown curl in frames 7–9, and the near front leg turns semi-transparent in frames 29–33.</span></p>
+        <p class="prompt" data-cap="prompt" hidden><b>Full prompt:</b> <span></span></p>
+        <figcaption class="cap">
+          <span class="cap-l"><span class="dchip" data-cap="domain">Web</span><q data-cap="task">A shaggy gray-and-tan goat steps carefully to the right across pale rocks as the camera pans right to follow it.</q></span>
+          <span class="cap-r">Selected example · held-out source · <span data-cap="speed" data-fmt="16 fps ({s})">16 fps (0.67×)</span> · upscaled 2×</span>
+        </figcaption>
+      </figure>
+      </div>
+      <p class="prov">Selected examples from held-out sources of the test set, chosen by visual inspection rather than at random. Each row starts from the same first frame and plays the same 33 frames in sync: the ground truth, the frozen generator conditioned only through the gateway, and the original <span class="nw">Cosmos3-Nano</span> reading all text states. Upscaled 2× for display, with no frame interpolation.</p>
+    </div>
+
+    <div class="pf-pill rv"><button type="button" class="pill-btn" data-zoom="assets/img/fig-qualitative.webp?v=nv1" data-zoom-alt="Figure 5. Frames from three held-out test cases: ground truth, the gateway and Cosmos3-Nano. Red ellipses mark regions that Cosmos3-Nano distorts." data-zoom-cap="Fig. 5 · Qualitative future prediction on three held-out test cases. Red ellipses mark where Cosmos3-Nano distorts regions that the gateway renders plausibly."><svg aria-hidden="true"><use href="#i-zoom"/></svg>View the paper figure (Fig.&nbsp;5)</button></div>
+  </div>
+
+  <!-- 3.2 -->
+  <div class="blk" id="sim" data-toc="3.2 Four benchmarks" data-sub>
+    <div class="bh"><span class="bnum">3.2</span><h3>Four simulation benchmarks: <em class="a">competitive with the best.</em></h3><p class="key"><b>99.1%</b><small>LIBERO avg.</small></p></div>
+    <p class="blede">Each benchmark has its own post-trained model, and ours is the mean of three training seeds. Cosmos-Latent-Policy is within 1 point of the best method in six of the seven settings.</p>
+    <ul class="pts pts-bench">
+      <li><b>LIBERO.</b> 99.1%, 0.1 points below <span class="nw">Being-H0.7</span> and above all other compared methods.</li>
+      <li><b><span class="nw">LIBERO-Plus</span>.</b> 91.5% over seven perturbation dimensions, and the most robust method to perturbed robot initial states (88.1%, 10.7 points above the next method), although its training data contain no such perturbations.</li>
+      <li><b>SimplerEnv.</b> Ties for first in Google Robot variant aggregation (77.9% vs 77.4%), while two VLAs lead Google Robot visual matching by 5.3 and 4.6 points.</li>
+      <li><b>RoboTwin 2.0.</b> On this bimanual benchmark, its average of 90.8% is within 0.1 points of the best method.</li>
+    </ul>
+    <div class="rv">
+<div class="seg bench-seg" role="tablist" aria-label="Benchmark shown in Table 1">
+  <button type="button" role="tab" aria-selected="true" aria-controls="t1Panel" data-show="1">LIBERO</button>
+  <button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="t1Panel" data-show="2"><span class="nw">LIBERO-Plus</span></button>
+  <button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="t1Panel" data-show="3">RoboTwin</button>
+  <button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="t1Panel" data-show="4">SimplerEnv</button>
+</div>
+<div class="tbl-wrap sticky-col" id="t1Panel" role="tabpanel" aria-label="Table 1" data-more="Scroll sideways for more columns">
+<table class="t t1 compact">
+<caption class="vh">Table&nbsp;1: success rates (%) on four simulation benchmarks</caption>
+<colgroup><col></colgroup><colgroup span="5"></colgroup><colgroup span="1"></colgroup><colgroup span="2"></colgroup><colgroup span="3"></colgroup>
+<thead>
+<tr class="h1"><th scope="col" rowspan="2" class="mth">Method</th><th scope="colgroup" colspan="5">LIBERO</th><th scope="colgroup" class="dv"><span class="nw">LIBERO-Plus</span></th><th scope="colgroup" colspan="2" class="dv">RoboTwin 2.0</th><th scope="colgroup" colspan="3" class="dv">SimplerEnv</th></tr>
+<tr class="h2"><th scope="col">Spatial</th><th scope="col">Object</th><th scope="col">Goal</th><th scope="col">Long</th><th scope="col">Avg.</th><th scope="col" class="dv">Avg.</th><th scope="col" class="dv">Clean</th><th scope="col">Random</th><th scope="col" class="dv">WidowX VM</th><th scope="col">Google VM</th><th scope="col">Google VA</th></tr>
+</thead>
+<tbody>
+<tr class="grp"><th scope="rowgroup" colspan="12"><span>VLA-based methods</span></th></tr>
+<tr><th scope="row">π<sub>0</sub></th><td>96.8<sup>‡</sup></td><td>98.8<sup>‡</sup></td><td>95.8<sup>‡</sup></td><td>85.2<sup>‡</sup></td><td>94.2<sup>‡</sup></td><td class="dv na">–</td><td class="dv">65.9<sup>‡</sup></td><td>58.4<sup>‡</sup></td><td class="dv">69.2<sup>‡</sup></td><td>79.6<sup>‡</sup></td><td>66.1<sup>‡</sup></td></tr>
+<tr><th scope="row">π<sub>0.5</sub></th><td>98.8</td><td>98.2</td><td>98.0</td><td>92.4</td><td>96.9</td><td class="dv">87.9<sup>‡</sup></td><td class="dv">82.7<sup>‡</sup></td><td>76.8<sup>‡</sup></td><td class="dv">46.9<sup>‡</sup></td><td class="na">–</td><td class="na">–</td></tr>
+<tr><th scope="row"><span class="nw">OpenVLA-OFT</span></th><td>97.6</td><td>98.4</td><td>97.9</td><td>94.5</td><td>97.1</td><td class="dv">80.7<sup>‡</sup></td><td class="dv">15.6<sup>*</sup></td><td>14.7<sup>*</sup></td><td class="dv">41.8<sup>‡</sup></td><td>63.0<sup>‡</sup></td><td>45.5<sup>‡</sup></td></tr>
+<tr><th scope="row"><span class="nw">StarVLA-α</span></th><td>99.0</td><td><u>99.8</u></td><td>98.5</td><td>94.1</td><td>97.9</td><td class="dv na">–</td><td class="dv">88.2</td><td>88.3</td><td class="dv">64.6</td><td>79.7</td><td>73.8</td></tr>
+<tr><th scope="row"><span class="nw">X-VLA</span></th><td>98.2</td><td>98.6</td><td>97.8</td><td>97.6</td><td>98.1</td><td class="dv">82.2<sup>*</sup></td><td class="dv">84.2<sup>*</sup></td><td>82.6<sup>*</sup></td><td class="dv">74.3<sup>*</sup></td><td><u>88.3</u></td><td>75.7</td></tr>
+<tr><th scope="row"><span class="nw">Xiaomi-Robotics-0</span></th><td>98.8</td><td><b>100.0</b></td><td><u>98.8</u></td><td>97.2</td><td>98.7</td><td class="dv">86.7<sup>*</sup></td><td class="dv">78.0<sup>*</sup></td><td>75.8<sup>*</sup></td><td class="dv">79.2</td><td><b>89.0</b></td><td><u>77.4</u></td></tr>
+<tr><th scope="row"><span class="nw">InternVLA-A1.5</span></th><td>98.6</td><td><u>99.8</u></td><td>98.6</td><td><u>98.4</u></td><td>98.9</td><td class="dv">85.8</td><td class="dv"><b>91.4</b><sup>*</sup></td><td><b>90.4</b><sup>*</sup></td><td class="dv"><b>80.8</b></td><td>58.1<sup>*</sup></td><td>49.1<sup>*</sup></td></tr>
+</tbody>
+<tbody>
+<tr class="grp"><th scope="rowgroup" colspan="12"><span>Video-based WAMs</span></th></tr>
+<tr><th scope="row">Motus</th><td>96.8</td><td><u>99.8</u></td><td>96.6</td><td>97.6</td><td>97.7</td><td class="dv">77.5<sup>*</sup></td><td class="dv">88.7</td><td>87.0</td><td class="dv na wh" colspan="3">not shown<sup>§</sup></td></tr>
+<tr><th scope="row"><span class="nw">Fast-WAM</span></th><td>98.2</td><td><b>100.0</b></td><td>97.0</td><td>95.2</td><td>97.6</td><td class="dv">75.4<sup>*</sup></td><td class="dv">90.9<sup>*</sup></td><td><u>90.2</u><sup>*</sup></td><td class="dv na wh" colspan="3">not shown<sup>§</sup></td></tr>
+<tr><th scope="row"><span class="nw">LingBot-VA</span></th><td>98.5</td><td>99.6</td><td>97.2</td><td><b>98.5</b></td><td>98.5</td><td class="dv">72.1<sup>*</sup></td><td class="dv"><u>91.1</u><sup>*</sup></td><td><b>90.4</b><sup>*</sup></td><td class="dv na wh" colspan="3">not shown<sup>§</sup></td></tr>
+<tr><th scope="row">Cosmos Policy</th><td>98.1</td><td><b>100.0</b></td><td>98.2</td><td>97.6</td><td>98.5</td><td class="dv na">–</td><td class="dv">63.5<sup>*</sup></td><td>62.1<sup>*</sup></td><td class="dv na wh" colspan="3">not shown<sup>§</sup></td></tr>
+<tr class="base"><th scope="row"><span class="nm-base"><span class="nw">Cosmos3-Nano</span></span> <span class="chip-base">our base</span></th><td>97.8<sup>*</sup></td><td>99.6<sup>*</sup></td><td>97.8<sup>*</sup></td><td>95.4<sup>*</sup></td><td>97.7<sup>*</sup></td><td class="dv"><u>90.7</u><sup>*</sup></td><td class="dv">86.3<sup>*</sup></td><td>85.5<sup>*</sup></td><td class="dv">72.3<sup>*</sup></td><td>82.1<sup>*</sup></td><td>74.6<sup>*</sup></td></tr>
+</tbody>
+<tbody>
+<tr class="grp"><th scope="rowgroup" colspan="12"><span>Latent-based WAMs</span></th></tr>
+<tr><th scope="row"><span class="nw">Being-H0.7</span></th><td class="na">–</td><td class="na">–</td><td class="na">–</td><td class="na">–</td><td><b>99.2</b></td><td class="dv">84.8<sup>‡</sup></td><td class="dv">90.2</td><td>89.6</td><td class="dv na">–</td><td class="na">–</td><td class="na">–</td></tr>
+<tr><th scope="row">World Guidance</th><td>99.0<sup>*</sup></td><td>99.2<sup>*</sup></td><td>98.2<sup>*</sup></td><td>97.6<sup>*</sup></td><td>98.5<sup>*</sup></td><td class="dv">83.3<sup>*</sup></td><td class="dv">88.7<sup>*</sup></td><td>86.4<sup>*</sup></td><td class="dv">63.5</td><td>78.0</td><td>60.7</td></tr>
+<tr><th scope="row">LaWAM</th><td><b>99.4</b></td><td>99.6</td><td>98.4</td><td>97.0</td><td>98.6</td><td class="dv">87.6<sup>*</sup></td><td class="dv">90.8<sup>*</sup></td><td>88.7<sup>*</sup></td><td class="dv na wh" colspan="3">not shown<sup>§</sup></td></tr>
+</tbody>
+<tbody class="tb-ours">
+<tr class="ours"><th scope="row">Cosmos-Latent-Policy (ours)</th><td><u>99.2</u></td><td><b>100.0</b></td><td><b>99.6</b></td><td>97.4</td><td><u>99.1</u></td><td class="dv"><b>91.5</b></td><td class="dv"><b>91.4</b></td><td><u>90.2</u></td><td class="dv"><u>79.9</u></td><td>83.7</td><td><b>77.9</b></td></tr>
+</tbody>
+</table>
+</div>
+    </div>
+    <p class="note">Success rates (%). Ours: mean of three training seeds. <span class="nw">LIBERO-Plus</span>: mean over the seven perturbation dimensions. SimplerEnv: average of each setting over the coke, near, and drawer tasks for Google Robot. <b>Bold</b>: best; <u>underline</u>: second, among the entries shown. –: not reported, or zero-shot on <span class="nw">LIBERO-Plus</span>. <sup>§</sup> Not shown on this page. <sup>*</sup> Reproduced or re-evaluated by the authors (tuned or with the authors’ SimplerEnv WAM recipes). <sup>‡</sup> Third-party compilation or checkpoint. On LIBERO, ours has the best Goal (99.6%) and Object (100.0%) results. On the bimanual RoboDojo benchmark, Cosmos-Latent-Policy is comparable to the top WAM, <span class="nw">X-WAM</span>, at near-floor success (3.72% vs 3.83%).</p>
+
+    <div class="sub" id="base">
+      <h4 class="sub-h">Versus its 16B base, <em class="a">with 9B parameters.</em></h4>
+      <div class="split split-base">
+        <div>
+          <p>Cosmos-Latent-Policy outperforms <span class="nw">Cosmos3-Nano</span> on LIBERO (+1.4 points), RoboTwin 2.0 (+4.9) and SimplerEnv (+1.6 to +7.6), and matches it on <span class="nw">LIBERO-Plus</span> (+0.8), where it leads only under perturbed robot initial states (+21.3). With the same midtraining, <span class="nw">Cosmos3-Nano</span> still trails everywhere except on <span class="nw">LIBERO-Plus</span>, where the gap is within seed variation.</p>
+        </div>
+        <figure class="chart rv">
+          <p class="legend legend-top"><span><i class="sw sw-o"></i>Cosmos-Latent-Policy (ours), 9B</span><span><i class="sw sw-c"></i><span class="nw">Cosmos3-Nano</span>, 16B</span></p>
+          <div class="pairs bars" role="list" aria-label="Success rates, ours vs Cosmos3-Nano">
+<div class="pair" role="listitem" aria-label="LIBERO: ours 99.1, Cosmos3-Nano 97.7, +1.4">
+<p class="pl">LIBERO</p>
+<div class="pb"><span class="bt"><span class="bf o" style="--v:99.1"></span></span><span class="bv o">99.1</span></div>
+<div class="pb"><span class="bt"><span class="bf c" style="--v:97.7"></span></span><span class="bv c">97.7</span></div>
+<p class="pd">+1.4</p>
+</div>
+<div class="pair" role="listitem" aria-label="LIBERO-Plus: ours 91.5, Cosmos3-Nano 90.7, +0.8 on par">
+<p class="pl"><span class="nw">LIBERO-Plus</span></p>
+<div class="pb"><span class="bt"><span class="bf o" style="--v:91.5"></span></span><span class="bv o">91.5</span></div>
+<div class="pb"><span class="bt"><span class="bf c" style="--v:90.7"></span></span><span class="bv c">90.7</span></div>
+<p class="pd">+0.8 <span class="dn">· on par</span></p>
+</div>
+<div class="pair" role="listitem" aria-label="RoboTwin 2.0: ours 90.8, Cosmos3-Nano 85.9, +4.9">
+<p class="pl">RoboTwin 2.0 <small>avg. of clean and random</small></p>
+<div class="pb"><span class="bt"><span class="bf o" style="--v:90.8"></span></span><span class="bv o">90.8</span></div>
+<div class="pb"><span class="bt"><span class="bf c" style="--v:85.9"></span></span><span class="bv c">85.9</span></div>
+<p class="pd">+4.9</p>
+</div>
+<div class="pair" role="listitem" aria-label="SimplerEnv WidowX VM: ours 79.9, Cosmos3-Nano 72.3, +7.6">
+<p class="pl">SimplerEnv WidowX VM</p>
+<div class="pb"><span class="bt"><span class="bf o" style="--v:79.9"></span></span><span class="bv o">79.9</span></div>
+<div class="pb"><span class="bt"><span class="bf c" style="--v:72.3"></span></span><span class="bv c">72.3</span></div>
+<p class="pd">+7.6</p>
+</div>
+<div class="pair" role="listitem" aria-label="SimplerEnv Google VM: ours 83.7, Cosmos3-Nano 82.1, +1.6">
+<p class="pl">SimplerEnv Google VM</p>
+<div class="pb"><span class="bt"><span class="bf o" style="--v:83.7"></span></span><span class="bv o">83.7</span></div>
+<div class="pb"><span class="bt"><span class="bf c" style="--v:82.1"></span></span><span class="bv c">82.1</span></div>
+<p class="pd">+1.6</p>
+</div>
+<div class="pair" role="listitem" aria-label="SimplerEnv Google VA: ours 77.9, Cosmos3-Nano 74.6, +3.3">
+<p class="pl">SimplerEnv Google VA</p>
+<div class="pb"><span class="bt"><span class="bf o" style="--v:77.9"></span></span><span class="bv o">77.9</span></div>
+<div class="pb"><span class="bt"><span class="bf c" style="--v:74.6"></span></span><span class="bv c">74.6</span></div>
+<p class="pd">+3.3</p>
+</div>
+          </div>
+          <div class="axis" aria-hidden="true"><span style="left:0%">0</span><span style="left:25%">25</span><span style="left:50%">50</span><span style="left:75%">75</span><span style="left:100%">100</span></div>
+          <figcaption class="note">Success rates (%) from Table&nbsp;1.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3.3 -->
+  <div class="blk" id="rollouts" data-toc="3.3 Simulation rollouts" data-sub>
+    <div class="bh"><span class="bnum">3.3</span><h3>Simulation rollouts <em class="a">on all four benchmarks.</em></h3></div>
+    <p class="blede">Policy rollouts of Cosmos-Latent-Policy on LIBERO, <span class="nw">LIBERO-Plus</span>, RoboTwin&nbsp;2.0 and SimplerEnv. The videos loop and play faster than recorded, at the speed given with each one. Select a <span class="nw">LIBERO-Plus</span> or RoboTwin video to see it larger.</p>
+
+    <figure class="lgrid rv" id="libero">
+      <figcaption class="lgrid-h"><span class="sl">(a)</span>LIBERO · eight tasks, two per suite · 2× speed</figcaption>
+      <div class="lgrid-stage">
+        <video class="lgrid-video" muted loop playsinline autoplay preload="metadata" data-src="assets/video/libero-grid.mp4" data-src-v="assets/video/libero-grid-tall.mp4" data-poster="assets/img/libero-grid-poster.webp" data-poster-v="assets/img/libero-grid-tall-poster.webp" aria-label="Eight LIBERO policy rollouts of Cosmos-Latent-Policy, two per suite, at 2× speed."></video>
+        <noscript><img class="nojs-poster" src="assets/img/libero-grid-poster.webp" alt="" width="1280" height="640" loading="lazy"></noscript>
+        <ol class="lgrid-labels" aria-hidden="true">
+<li><span class="suite"><b>1</b>LIBERO-Spatial</span><span class="ins">Pick up the black bowl next to the cookie box and place it on the plate</span></li>
+<li><span class="suite"><b>2</b>LIBERO-Spatial</span><span class="ins">Pick up the black bowl on the wooden cabinet and place it on the plate</span></li>
+<li><span class="suite"><b>3</b>LIBERO-Object</span><span class="ins">Pick up the ketchup and place it in the basket</span></li>
+<li><span class="suite"><b>4</b>LIBERO-Object</span><span class="ins">Pick up the alphabet soup and place it in the basket</span></li>
+<li><span class="suite"><b>5</b>LIBERO-Goal</span><span class="ins">Put the wine bottle on the rack</span></li>
+<li><span class="suite"><b>6</b>LIBERO-Goal</span><span class="ins">Open the top drawer and put the bowl inside</span></li>
+<li><span class="suite"><b>7</b>LIBERO-Long</span><span class="ins">Put the white mug on the left plate and put the yellow and white mug on the right plate</span></li>
+<li><span class="suite"><b>8</b>LIBERO-Long</span><span class="ins">Put both moka pots on the stove</span></li>
+        </ol>
+        <button class="bg-toggle lg-toggle" type="button" aria-label="Pause the LIBERO grid" data-label-pause="Pause the LIBERO grid" data-label-play="Play the LIBERO grid"><svg class="i-pa" aria-hidden="true"><use href="#i-pause"/></svg><svg class="i-pl" aria-hidden="true"><use href="#i-play"/></svg></button>
+      </div>
+      <ol class="lgrid-list" aria-label="Tasks, numbered as the tiles">
+<li><span class="suite">LIBERO-Spatial</span><span class="ins">Pick up the black bowl next to the cookie box and place it on the plate</span></li>
+<li><span class="suite">LIBERO-Spatial</span><span class="ins">Pick up the black bowl on the wooden cabinet and place it on the plate</span></li>
+<li><span class="suite">LIBERO-Object</span><span class="ins">Pick up the ketchup and place it in the basket</span></li>
+<li><span class="suite">LIBERO-Object</span><span class="ins">Pick up the alphabet soup and place it in the basket</span></li>
+<li><span class="suite">LIBERO-Goal</span><span class="ins">Put the wine bottle on the rack</span></li>
+<li><span class="suite">LIBERO-Goal</span><span class="ins">Open the top drawer and put the bowl inside</span></li>
+<li><span class="suite">LIBERO-Long</span><span class="ins">Put the white mug on the left plate and put the yellow and white mug on the right plate</span></li>
+<li><span class="suite">LIBERO-Long</span><span class="ins">Put both moka pots on the stove</span></li>
+      </ol>
+      <p class="note">One policy rollout per task, third-person camera, 2× speed; each tile pauses on its last frame before it repeats.</p>
+    </figure>
+
+    <figure class="rgal rv" id="liberoplus">
+      <div class="rg-h">
+        <p class="lgrid-h"><span class="sl">(b)</span><span><span class="nw">LIBERO-Plus</span> · seven perturbation dimensions · 3× speed (language 6×)</span></p>
+        <button type="button" class="pill-btn rg-toggle" aria-controls="lpGrid" data-label-pause="Pause the LIBERO-Plus videos" data-label-play="Play the LIBERO-Plus videos" aria-label="Pause the LIBERO-Plus videos"><svg class="i-pa" aria-hidden="true"><use href="#i-pause"/></svg><svg class="i-pl" aria-hidden="true"><use href="#i-play"/></svg><span class="t-pa" aria-hidden="true">Pause</span><span class="t-pl" aria-hidden="true">Play</span></button>
+      </div>
+      <ul class="lp-grid" id="lpGrid">
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/lplus-camera.mp4" data-zoom-poster="assets/img/lplus-camera.webp" data-rate="3" data-ar="1/1" data-zoom-cap="LIBERO-Plus · camera viewpoint · task: put both the alphabet soup and the cream cheese box in the basket · policy rollout of Cosmos-Latent-Policy, third-person camera, 3× speed"><span class="rg-m rg-sq"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="3" data-src="assets/video/lplus-camera-sm.mp4" data-poster="assets/img/lplus-camera.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/lplus-camera.webp" alt="" width="512" height="512" loading="lazy"></noscript><span class="vchip" aria-hidden="true"><i class="d d-ours"></i>3×</span></span><span class="lp-d">Camera viewpoint</span><span class="lp-t">Put both the alphabet soup and the cream cheese box in the basket</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/lplus-robot-init.mp4" data-zoom-poster="assets/img/lplus-robot-init.webp" data-rate="3" data-ar="1/1" data-zoom-cap="LIBERO-Plus · robot initial state · task: put both the alphabet soup and the tomato sauce in the basket · policy rollout of Cosmos-Latent-Policy, third-person camera, 3× speed"><span class="rg-m rg-sq"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="3" data-src="assets/video/lplus-robot-init-sm.mp4" data-poster="assets/img/lplus-robot-init.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/lplus-robot-init.webp" alt="" width="512" height="512" loading="lazy"></noscript><span class="vchip" aria-hidden="true"><i class="d d-ours"></i>3×</span></span><span class="lp-d">Robot initial state</span><span class="lp-t">Put both the alphabet soup and the tomato sauce in the basket</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/lplus-language.mp4" data-zoom-poster="assets/img/lplus-language.webp" data-rate="6" data-ar="1/1" data-zoom-cap="LIBERO-Plus · language instruction · task (original wording): put both the alphabet soup and the tomato sauce in the basket · policy rollout of Cosmos-Latent-Policy, third-person camera, 6× speed"><span class="rg-m rg-sq"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="6" data-src="assets/video/lplus-language-sm.mp4" data-poster="assets/img/lplus-language.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/lplus-language.webp" alt="" width="512" height="512" loading="lazy"></noscript><span class="vchip" aria-hidden="true"><i class="d d-ours"></i>6×</span></span><span class="lp-d">Language instruction</span><span class="lp-t">Original task: put both the alphabet soup and the tomato sauce in the basket</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/lplus-light.mp4" data-zoom-poster="assets/img/lplus-light.webp" data-rate="3" data-ar="1/1" data-zoom-cap="LIBERO-Plus · lighting · task: turn on the stove and put the moka pot on it · policy rollout of Cosmos-Latent-Policy, third-person camera, 3× speed"><span class="rg-m rg-sq"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="3" data-src="assets/video/lplus-light-sm.mp4" data-poster="assets/img/lplus-light.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/lplus-light.webp" alt="" width="512" height="512" loading="lazy"></noscript><span class="vchip" aria-hidden="true"><i class="d d-ours"></i>3×</span></span><span class="lp-d">Lighting</span><span class="lp-t">Turn on the stove and put the moka pot on it</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/lplus-background.mp4" data-zoom-poster="assets/img/lplus-background.webp" data-rate="3" data-ar="1/1" data-zoom-cap="LIBERO-Plus · background texture · task: turn on the stove and put the moka pot on it · policy rollout of Cosmos-Latent-Policy, third-person camera, 3× speed"><span class="rg-m rg-sq"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="3" data-src="assets/video/lplus-background-sm.mp4" data-poster="assets/img/lplus-background.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/lplus-background.webp" alt="" width="512" height="512" loading="lazy"></noscript><span class="vchip" aria-hidden="true"><i class="d d-ours"></i>3×</span></span><span class="lp-d">Background texture</span><span class="lp-t">Turn on the stove and put the moka pot on it</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/lplus-noise.mp4" data-zoom-poster="assets/img/lplus-noise.webp" data-rate="3" data-ar="1/1" data-zoom-cap="LIBERO-Plus · sensor noise · task: put both the alphabet soup and the tomato sauce in the basket · policy rollout of Cosmos-Latent-Policy, third-person camera, 3× speed"><span class="rg-m rg-sq"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="3" data-src="assets/video/lplus-noise-sm.mp4" data-poster="assets/img/lplus-noise.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/lplus-noise.webp" alt="" width="512" height="512" loading="lazy"></noscript><span class="vchip" aria-hidden="true"><i class="d d-ours"></i>3×</span></span><span class="lp-d">Sensor noise</span><span class="lp-t">Put both the alphabet soup and the tomato sauce in the basket</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/lplus-layout.mp4" data-zoom-poster="assets/img/lplus-layout.webp" data-rate="3" data-ar="1/1" data-zoom-cap="LIBERO-Plus · object layout · task: turn on the stove and put the moka pot on it · policy rollout of Cosmos-Latent-Policy, third-person camera, 3× speed"><span class="rg-m rg-sq"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="3" data-src="assets/video/lplus-layout-sm.mp4" data-poster="assets/img/lplus-layout.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/lplus-layout.webp" alt="" width="512" height="512" loading="lazy"></noscript><span class="vchip" aria-hidden="true"><i class="d d-ours"></i>3×</span></span><span class="lp-d">Object layout</span><span class="lp-t">Turn on the stove and put the moka pot on it</span><span class="vh">, play larger</span></button></li>
+      </ul>
+      <figcaption class="note">One policy rollout per perturbation dimension, third-person camera. A language perturbation rewords only the instruction, so that scene looks unperturbed; its task is given in the original wording. In the robot-initial-state rollout, the gripper starts only slightly offset.</figcaption>
+    </figure>
+
+    <figure class="rgal rv" id="robotwin">
+      <div class="rg-h">
+        <p class="lgrid-h"><span class="sl">(c)</span><span>RoboTwin&nbsp;2.0 · 50 rollouts, one per task · 2× speed</span></p>
+        <button type="button" class="pill-btn rg-toggle" aria-controls="rtGrid" data-label-pause="Pause the RoboTwin videos" data-label-play="Play the RoboTwin videos" aria-label="Pause the RoboTwin videos"><svg class="i-pa" aria-hidden="true"><use href="#i-pause"/></svg><svg class="i-pl" aria-hidden="true"><use href="#i-play"/></svg><span class="t-pa" aria-hidden="true">Pause</span><span class="t-pl" aria-hidden="true">Play</span></button>
+      </div>
+      <ul class="rt-grid" id="rtGrid">
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-00.mp4" data-zoom-poster="assets/img/robotwin-00.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Lift a bottle upright · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-00.mp4" data-poster="assets/img/robotwin-00.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-00.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Lift a bottle upright</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-01.mp4" data-zoom-poster="assets/img/robotwin-01.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Hammer the block · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-01.mp4" data-poster="assets/img/robotwin-01.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-01.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Hammer the block</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-02.mp4" data-zoom-poster="assets/img/robotwin-02.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Rank blocks by color · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-02.mp4" data-poster="assets/img/robotwin-02.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-02.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Rank blocks by color</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-03.mp4" data-zoom-poster="assets/img/robotwin-03.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Rank blocks by size · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-03.mp4" data-poster="assets/img/robotwin-03.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-03.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Rank blocks by size</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-04.mp4" data-zoom-poster="assets/img/robotwin-04.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Press the alarm clock button · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-04.mp4" data-poster="assets/img/robotwin-04.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-04.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Press the alarm clock button</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-05.mp4" data-zoom-poster="assets/img/robotwin-05.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Tap the bell · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-05.mp4" data-poster="assets/img/robotwin-05.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-05.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Tap the bell</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-06.mp4" data-zoom-poster="assets/img/robotwin-06.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Empty the small bin into the big bin · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-06.mp4" data-poster="assets/img/robotwin-06.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-06.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Empty the small bin into the big bin</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-07.mp4" data-zoom-poster="assets/img/robotwin-07.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Grab the roller with both arms · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-07.mp4" data-poster="assets/img/robotwin-07.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-07.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Grab the roller with both arms</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-08.mp4" data-zoom-poster="assets/img/robotwin-08.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Hand over the block · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-08.mp4" data-poster="assets/img/robotwin-08.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-08.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Hand over the block</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-09.mp4" data-zoom-poster="assets/img/robotwin-09.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Hand over the microphone · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-09.mp4" data-poster="assets/img/robotwin-09.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-09.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Hand over the microphone</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-10.mp4" data-zoom-poster="assets/img/robotwin-10.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Hang the mug on the rack · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-10.mp4" data-poster="assets/img/robotwin-10.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-10.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Hang the mug on the rack</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-11.mp4" data-zoom-poster="assets/img/robotwin-11.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Lift the pot with both arms · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-11.mp4" data-poster="assets/img/robotwin-11.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-11.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Lift the pot with both arms</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-12.mp4" data-zoom-poster="assets/img/robotwin-12.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Move the can next to the pot · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-12.mp4" data-poster="assets/img/robotwin-12.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-12.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Move the can next to the pot</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-13.mp4" data-zoom-poster="assets/img/robotwin-13.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Move the pill bottle onto the pad · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-13.mp4" data-poster="assets/img/robotwin-13.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-13.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Move the pill bottle onto the pad</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-14.mp4" data-zoom-poster="assets/img/robotwin-14.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Move the playing cards away · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-14.mp4" data-poster="assets/img/robotwin-14.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-14.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Move the playing cards away</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-15.mp4" data-zoom-poster="assets/img/robotwin-15.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Move the stapler onto the mat · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-15.mp4" data-poster="assets/img/robotwin-15.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-15.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Move the stapler onto the mat</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-16.mp4" data-zoom-poster="assets/img/robotwin-16.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Open the laptop · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-16.mp4" data-poster="assets/img/robotwin-16.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-16.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Open the laptop</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-17.mp4" data-zoom-poster="assets/img/robotwin-17.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Open the microwave · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-17.mp4" data-poster="assets/img/robotwin-17.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-17.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Open the microwave</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-18.mp4" data-zoom-poster="assets/img/robotwin-18.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Pick up two different bottles · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-18.mp4" data-poster="assets/img/robotwin-18.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-18.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Pick up two different bottles</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-19.mp4" data-zoom-poster="assets/img/robotwin-19.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Pick up two bottles · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-19.mp4" data-poster="assets/img/robotwin-19.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-19.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Pick up two bottles</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-20.mp4" data-zoom-poster="assets/img/robotwin-20.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Place one object left of another · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-20.mp4" data-poster="assets/img/robotwin-20.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-20.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Place one object left of another</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-21.mp4" data-zoom-poster="assets/img/robotwin-21.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Place one object right of another · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-21.mp4" data-poster="assets/img/robotwin-21.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-21.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Place one object right of another</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-22.mp4" data-zoom-poster="assets/img/robotwin-22.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Put the bread in the basket · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-22.mp4" data-poster="assets/img/robotwin-22.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-22.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Put the bread in the basket</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-23.mp4" data-zoom-poster="assets/img/robotwin-23.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Put the bread in the skillet · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-23.mp4" data-poster="assets/img/robotwin-23.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-23.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Put the bread in the skillet</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-24.mp4" data-zoom-poster="assets/img/robotwin-24.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Put the burger and fries on the tray · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-24.mp4" data-poster="assets/img/robotwin-24.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-24.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Put the burger and fries on the tray</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-25.mp4" data-zoom-poster="assets/img/robotwin-25.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Put the can in the basket and lift it · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-25.mp4" data-poster="assets/img/robotwin-25.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-25.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Put the can in the basket and lift it</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-26.mp4" data-zoom-poster="assets/img/robotwin-26.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Put the cans in the plastic box · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-26.mp4" data-poster="assets/img/robotwin-26.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-26.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Put the cans in the plastic box</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-27.mp4" data-zoom-poster="assets/img/robotwin-27.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Place the container on the plate · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-27.mp4" data-poster="assets/img/robotwin-27.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-27.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Place the container on the plate</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-28.mp4" data-zoom-poster="assets/img/robotwin-28.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Put two shoes in the shoebox · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-28.mp4" data-poster="assets/img/robotwin-28.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-28.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Put two shoes in the shoebox</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-29.mp4" data-zoom-poster="assets/img/robotwin-29.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Place the cup on the coaster · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-29.mp4" data-poster="assets/img/robotwin-29.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-29.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Place the cup on the coaster</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-30.mp4" data-zoom-poster="assets/img/robotwin-30.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Place the fan on the mat · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-30.mp4" data-poster="assets/img/robotwin-30.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-30.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Place the fan on the mat</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-31.mp4" data-zoom-poster="assets/img/robotwin-31.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Place the mouse on the mat · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-31.mp4" data-poster="assets/img/robotwin-31.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-31.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Place the mouse on the mat</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-32.mp4" data-zoom-poster="assets/img/robotwin-32.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Put an object in the basket · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-32.mp4" data-poster="assets/img/robotwin-32.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-32.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Put an object in the basket</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-33.mp4" data-zoom-poster="assets/img/robotwin-33.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Place an object on the scale · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-33.mp4" data-poster="assets/img/robotwin-33.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-33.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Place an object on the scale</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-34.mp4" data-zoom-poster="assets/img/robotwin-34.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Place an object on the stand · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-34.mp4" data-poster="assets/img/robotwin-34.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-34.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Place an object on the stand</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-35.mp4" data-zoom-poster="assets/img/robotwin-35.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Put the phone on the stand · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-35.mp4" data-poster="assets/img/robotwin-35.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-35.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Put the phone on the stand</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-36.mp4" data-zoom-poster="assets/img/robotwin-36.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Place the shoe on the mat · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-36.mp4" data-poster="assets/img/robotwin-36.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-36.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Place the shoe on the mat</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-37.mp4" data-zoom-poster="assets/img/robotwin-37.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Press the stapler · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-37.mp4" data-poster="assets/img/robotwin-37.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-37.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Press the stapler</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-38.mp4" data-zoom-poster="assets/img/robotwin-38.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Put the bottles in the dustbin · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-38.mp4" data-poster="assets/img/robotwin-38.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-38.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Put the bottles in the dustbin</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-39.mp4" data-zoom-poster="assets/img/robotwin-39.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Put an object in the drawer · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-39.mp4" data-poster="assets/img/robotwin-39.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-39.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Put an object in the drawer</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-40.mp4" data-zoom-poster="assets/img/robotwin-40.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Turn the QR sign to face the robot · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-40.mp4" data-poster="assets/img/robotwin-40.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-40.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Turn the QR sign to face the robot</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-41.mp4" data-zoom-poster="assets/img/robotwin-41.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Scan the object · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-41.mp4" data-poster="assets/img/robotwin-41.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-41.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Scan the object</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-42.mp4" data-zoom-poster="assets/img/robotwin-42.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Shake the bottle · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-42.mp4" data-poster="assets/img/robotwin-42.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-42.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Shake the bottle</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-43.mp4" data-zoom-poster="assets/img/robotwin-43.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Shake the bottle sideways · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-43.mp4" data-poster="assets/img/robotwin-43.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-43.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Shake the bottle sideways</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-44.mp4" data-zoom-poster="assets/img/robotwin-44.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Stack three blocks · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-44.mp4" data-poster="assets/img/robotwin-44.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-44.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Stack three blocks</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-45.mp4" data-zoom-poster="assets/img/robotwin-45.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Stack two blocks · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-45.mp4" data-poster="assets/img/robotwin-45.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-45.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Stack two blocks</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-46.mp4" data-zoom-poster="assets/img/robotwin-46.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Stack three bowls · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-46.mp4" data-poster="assets/img/robotwin-46.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-46.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Stack three bowls</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-47.mp4" data-zoom-poster="assets/img/robotwin-47.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Stack two bowls · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-47.mp4" data-poster="assets/img/robotwin-47.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-47.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Stack two bowls</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-48.mp4" data-zoom-poster="assets/img/robotwin-48.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Stamp the seal on the mat · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-48.mp4" data-poster="assets/img/robotwin-48.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-48.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Stamp the seal on the mat</span><span class="vh">, play larger</span></button></li>
+<li><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/robotwin-49.mp4" data-zoom-poster="assets/img/robotwin-49.webp" data-rate="2" data-ar="4/3" data-max-w="640" data-zoom-cap="RoboTwin 2.0 · Flip the switch · policy rollout of Cosmos-Latent-Policy, head camera, clean scene, 2× speed"><span class="rg-m"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/robotwin-49.mp4" data-poster="assets/img/robotwin-49.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/robotwin-49.webp" alt="" width="320" height="240" loading="lazy"></noscript></span><span class="rt-n">Flip the switch</span><span class="vh">, play larger</span></button></li>
+      </ul>
+      <button type="button" class="pill-btn rt-more" aria-controls="rtGrid" aria-expanded="false">Show all 50 rollouts</button>
+      <figcaption class="note">One policy rollout for each RoboTwin&nbsp;2.0 task, in clean scenes, seen through the head camera of the dual-arm robot; 2× speed.</figcaption>
+    </figure>
+
+    <div class="sim rv" id="simpler" data-sim>
+      <p class="sim-h"><span class="sl">(d)</span>SimplerEnv · one rollout per task · 3× speed</p>
+      <div class="br-top">
+        <div class="seg" role="tablist" aria-label="Filter by setting">
+          <button type="button" role="tab" aria-selected="true" aria-controls="simPanel" data-f="widowx">WidowX</button>
+          <button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="simPanel" data-f="gvm">Google <span class="hide-sm">Robot </span>VM</button>
+          <button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="simPanel" data-f="gva">Google <span class="hide-sm">Robot </span>VA</button>
+        </div>
+        <span class="counter mono" aria-live="polite" data-fmt="{i} / {n}">1 / 4</span>
+      </div>
+      <div class="sim-body" id="simPanel" role="tabpanel" aria-label="SimplerEnv clips">
+        <figure class="sim-player">
+          <div class="sim-stage" tabindex="0" role="group" aria-label="SimplerEnv rollout player. Space plays or pauses.">
+            <video class="sim-video" muted loop playsinline autoplay preload="metadata" data-src="assets/video/sim-widowx-carrot.mp4" data-poster="assets/img/sim-widowx-carrot-poster.webp" aria-label="SimplerEnv policy rollout of Cosmos-Latent-Policy at 3× speed."></video>
+            <noscript><img class="nojs-poster" src="assets/img/sim-widowx-carrot-poster.webp" alt="" width="640" height="480" loading="lazy"></noscript>
+            <span class="vchip" aria-hidden="true"><i class="d d-ours"></i>3×</span>
+          </div>
+          <div class="ctrl" data-ctrl>
+            <button type="button" class="cb" data-act="prev" aria-label="Previous clip"><svg aria-hidden="true"><use href="#i-prev"/></svg></button>
+            <button type="button" class="cb" data-act="play" aria-label="Play" data-label-play="Play" data-label-pause="Pause"><svg class="i-pl" aria-hidden="true"><use href="#i-play"/></svg><svg class="i-pa" aria-hidden="true"><use href="#i-pause"/></svg></button>
+            <button type="button" class="cb" data-act="next" aria-label="Next clip"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+            <input class="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek">
+            <span class="readout mono" data-fmt="{t} / {d} s">0.0 / 0.0 s</span>
+          </div>
+          <figcaption class="cap">
+            <span class="cap-l"><span class="dchip" data-cap="group">WidowX</span><b data-cap="task">Carrot on plate</b><span data-cap="variant" class="var" data-fmt="· Variant: {v}" hidden></span></span>
+            <span class="cap-r"><span data-cap="status" class="st ok" data-ok="✓ success" data-bad="✕ failure">✓ success</span> · 3×</span>
+          </figcaption>
+        </figure>
+        <div class="sim-side">
+        <div class="thumbs thumbs-sim" role="group" aria-label="Clips">
+<button class="thumb" type="button" data-group="widowx" data-group-label="WidowX" data-task="carrot on plate" data-outcome="ok" data-variant="" data-src="assets/video/sim-widowx-carrot.mp4" data-poster="assets/img/sim-widowx-carrot-poster.webp" aria-pressed="true" aria-label="WidowX: carrot on plate, success"><img src="assets/img/sim-widowx-carrot-poster.webp" alt="" width="160" height="120" loading="lazy" decoding="async"><span class="tl">Carrot on plate</span></button>
+<button class="thumb" type="button" data-group="widowx" data-group-label="WidowX" data-task="spoon on towel" data-outcome="ok" data-variant="" data-src="assets/video/sim-widowx-spoon.mp4" data-poster="assets/img/sim-widowx-spoon-poster.webp" aria-pressed="false" aria-label="WidowX: spoon on towel, success"><img src="assets/img/sim-widowx-spoon-poster.webp" alt="" width="160" height="120" loading="lazy" decoding="async"><span class="tl">Spoon on towel</span></button>
+<button class="thumb" type="button" data-group="widowx" data-group-label="WidowX" data-task="eggplant in basket" data-outcome="ok" data-variant="" data-src="assets/video/sim-widowx-eggplant.mp4" data-poster="assets/img/sim-widowx-eggplant-poster.webp" aria-pressed="false" aria-label="WidowX: eggplant in basket, success"><img src="assets/img/sim-widowx-eggplant-poster.webp" alt="" width="160" height="120" loading="lazy" decoding="async"><span class="tl">Eggplant in basket</span></button>
+<button class="thumb fail" type="button" data-group="widowx" data-group-label="WidowX" data-task="stack blocks" data-outcome="fail" data-variant="" data-src="assets/video/sim-widowx-blocks.mp4" data-poster="assets/img/sim-widowx-blocks-poster.webp" aria-pressed="false" aria-label="WidowX: stack blocks, failure"><img src="assets/img/sim-widowx-blocks-poster.webp" alt="" width="160" height="120" loading="lazy" decoding="async"><span class="fx" aria-hidden="true">✕</span><span class="tl">Stack blocks</span></button>
+<button class="thumb" type="button" data-group="gvm" data-group-label="Google Robot VM" data-task="pick coke can" data-outcome="ok" data-variant="" data-src="assets/video/sim-gvm-coke.mp4" data-poster="assets/img/sim-gvm-coke-poster.webp" aria-pressed="false" aria-label="Google Robot VM: pick coke can, success"><img src="assets/img/sim-gvm-coke-poster.webp" alt="" width="160" height="128" loading="lazy" decoding="async"><span class="tl">Pick coke can</span></button>
+<button class="thumb" type="button" data-group="gvm" data-group-label="Google Robot VM" data-task="move near" data-outcome="ok" data-variant="" data-src="assets/video/sim-gvm-near.mp4" data-poster="assets/img/sim-gvm-near-poster.webp" aria-pressed="false" aria-label="Google Robot VM: move near, success"><img src="assets/img/sim-gvm-near-poster.webp" alt="" width="160" height="128" loading="lazy" decoding="async"><span class="tl">Move near</span></button>
+<button class="thumb" type="button" data-group="gvm" data-group-label="Google Robot VM" data-task="open drawer" data-outcome="ok" data-variant="" data-src="assets/video/sim-gvm-open.mp4" data-poster="assets/img/sim-gvm-open-poster.webp" aria-pressed="false" aria-label="Google Robot VM: open drawer, success"><img src="assets/img/sim-gvm-open-poster.webp" alt="" width="160" height="128" loading="lazy" decoding="async"><span class="tl">Open drawer</span></button>
+<button class="thumb fail" type="button" data-group="gvm" data-group-label="Google Robot VM" data-task="close drawer" data-outcome="fail" data-variant="" data-src="assets/video/sim-gvm-close.mp4" data-poster="assets/img/sim-gvm-close-poster.webp" aria-pressed="false" aria-label="Google Robot VM: close drawer, failure"><img src="assets/img/sim-gvm-close-poster.webp" alt="" width="160" height="128" loading="lazy" decoding="async"><span class="fx" aria-hidden="true">✕</span><span class="tl">Close drawer</span></button>
+<button class="thumb" type="button" data-group="gva" data-group-label="Google Robot VA" data-task="pick coke can" data-outcome="ok" data-variant="texture" data-src="assets/video/sim-gva-coke.mp4" data-poster="assets/img/sim-gva-coke-poster.webp" aria-pressed="false" aria-label="Google Robot VA: pick coke can, success, variant: texture"><img src="assets/img/sim-gva-coke-poster.webp" alt="" width="160" height="128" loading="lazy" decoding="async"><span class="tl">Pick coke can</span></button>
+<button class="thumb" type="button" data-group="gva" data-group-label="Google Robot VA" data-task="open drawer" data-outcome="ok" data-variant="cabinet" data-src="assets/video/sim-gva-open.mp4" data-poster="assets/img/sim-gva-open-poster.webp" aria-pressed="false" aria-label="Google Robot VA: open drawer, success, variant: cabinet"><img src="assets/img/sim-gva-open-poster.webp" alt="" width="160" height="128" loading="lazy" decoding="async"><span class="tl">Open drawer</span></button>
+<button class="thumb fail" type="button" data-group="gva" data-group-label="Google Robot VA" data-task="move near" data-outcome="fail" data-variant="lighting" data-src="assets/video/sim-gva-near.mp4" data-poster="assets/img/sim-gva-near-poster.webp" aria-pressed="false" aria-label="Google Robot VA: move near, failure, variant: lighting"><img src="assets/img/sim-gva-near-poster.webp" alt="" width="160" height="128" loading="lazy" decoding="async"><span class="fx" aria-hidden="true">✕</span><span class="tl">Move near</span></button>
+        </div>
+        <p class="note sim-note">One policy rollout per task, third-person camera, 3× speed. Failures are marked ✕ and shown as they ran. Each video runs to the step limit, so it can continue after the task is done.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3.4 -->
+  <div class="blk" id="efficiency" data-toc="3.4 Efficiency" data-sub>
+    <div class="bh"><span class="bnum">3.4</span><h3>Efficiency: <em class="a">cheaper to train, faster to act.</em></h3><p class="key"><b>5.0×</b><small>faster per action chunk than <span class="nw">Cosmos3-Nano</span></small></p></div>
+    <p class="blede">At similar SimplerEnv success (65.4% vs 64.4%), Cosmos-Latent-Policy needs 2.7× fewer post-training FLOPs and 1.9× fewer <span class="nw">GPU-hours</span> than the midtrained <span class="nw">Cosmos3-Nano</span>. On the same GPU, it predicts an action chunk as fast as <span class="nw">Fast-WAM</span>, and 3.2× and 5.0× faster than Motus and <span class="nw">Cosmos3-Nano</span>, which denoise future video at every call.</p>
+    <figure class="eff rv">
+      <div class="sms bars">
+<div class="sm" role="group" aria-label="Post-training compute in 10^18 FLOPs, lower is better: ours 183, Fast-WAM 256, Motus 356, Cosmos3-Nano 497; ours needs 2.7 times less than Cosmos3-Nano">
+<p class="sm-h">Post-training compute <span>10<sup>18</sup> FLOPs ↓</span></p>
+<p class="sm-d">Ours: <span class="dl">2.7× less</span> than <span class="nw">Cosmos3-Nano</span></p>
+<div class="sm-rows">
+<div class="er o"><span class="el">Ours</span><span class="bt"><span class="bf o" style="--v:36.82"></span></span><span class="bv o">183</span></div>
+<div class="er b"><span class="el"><span class="nw">Fast-WAM</span></span><span class="bt"><span class="bf b" style="--v:51.51"><span class="vtag">video</span></span></span><span class="bv b">256</span></div>
+<div class="er b"><span class="el">Motus</span><span class="bt"><span class="bf b" style="--v:71.63"><span class="vtag">video</span></span></span><span class="bv b">356</span></div>
+<div class="er c"><span class="el"><span class="nw">Cosmos3-Nano</span></span><span class="bt"><span class="bf c" style="--v:100.00"><span class="vtag">video</span></span></span><span class="bv c">497</span></div>
+</div>
+</div>
+<div class="sm" role="group" aria-label="SimplerEnv success in percent under the official step limits, higher is better: ours 65.4, Fast-WAM 41.5, Motus 42.4, Cosmos3-Nano 64.4">
+<p class="sm-h">SimplerEnv success <span>% (official step limits) ↑</span></p>
+<p class="sm-d">Ours: similar to <span class="nw">Cosmos3-Nano</span> (<span class="dl">65.4 vs 64.4</span>)</p>
+<div class="sm-rows">
+<div class="er o"><span class="el">Ours</span><span class="bt"><span class="bf o" style="--v:65.40"></span></span><span class="bv o">65.4</span></div>
+<div class="er b"><span class="el"><span class="nw">Fast-WAM</span></span><span class="bt"><span class="bf b" style="--v:41.50"></span></span><span class="bv b">41.5</span></div>
+<div class="er b"><span class="el">Motus</span><span class="bt"><span class="bf b" style="--v:42.40"></span></span><span class="bv b">42.4</span></div>
+<div class="er c"><span class="el"><span class="nw">Cosmos3-Nano</span></span><span class="bt"><span class="bf c" style="--v:64.40"></span></span><span class="bv c">64.4</span></div>
+</div>
+</div>
+<div class="sm" role="group" aria-label="Latency per action chunk relative to ours, lower is better: ours 1.0, Fast-WAM 1.0, Motus 3.2, Cosmos3-Nano 5.0; ours is 5.0 times faster than Cosmos3-Nano">
+<p class="sm-h">Latency per action chunk <span>relative to ours ↓</span></p>
+<p class="sm-d">Ours: <span class="dl">5.0× faster</span> than <span class="nw">Cosmos3-Nano</span>, on par with <span class="nw">Fast-WAM</span></p>
+<div class="sm-rows">
+<div class="er o"><span class="el">Ours</span><span class="bt"><span class="bf o" style="--v:20.00"></span></span><span class="bv o">1.0×</span></div>
+<div class="er b"><span class="el"><span class="nw">Fast-WAM</span></span><span class="bt"><span class="bf b" style="--v:20.00"></span></span><span class="bv b">1.0×</span></div>
+<div class="er b"><span class="el">Motus</span><span class="bt"><span class="bf b" style="--v:64.00"><span class="vtag">video</span></span></span><span class="bv b">3.2×</span></div>
+<div class="er c"><span class="el"><span class="nw">Cosmos3-Nano</span></span><span class="bt"><span class="bf c" style="--v:100.00"><span class="vtag">video</span></span></span><span class="bv c">5.0×</span></div>
+</div>
+</div>
+      </div>
+      <div class="eff-foot">
+        <p class="legend"><span><span class="vtag">video</span>predicts future video in that stage</span><span>Bars start at zero; each chart has its own scale.</span></p>
+        <button type="button" class="pill-btn" data-zoom="assets/img/fig-efficiency.webp?v=nv1" data-zoom-alt="Figure 4. Efficiency on SimplerEnv: post-training compute, success under the official step limits, and latency per action chunk relative to ours."><svg aria-hidden="true"><use href="#i-zoom"/></svg>View the paper figure</button>
+      </div>
+      <figcaption class="note">Values from Fig.&nbsp;4 of the paper (efficiency on SimplerEnv): post-training compute, success under the official step limits, and latency per action chunk relative to ours on the same GPU. <span class="nw">Fast-WAM</span>, Motus and <span class="nw">Cosmos3-Nano</span> are retrained with their own recipes on the same GPUs; for fairness, our policy shares a unified recipe with a midtrained <span class="nw">Cosmos3-Nano</span>, so both score lower here than in Table&nbsp;1. Only ours and <span class="nw">Cosmos3-Nano</span> use our midtraining.</figcaption>
+    </figure>
+  </div>
+
+  <!-- 3.5 -->
+  <div class="blk" id="real" data-toc="3.5 Real robot" data-sub>
+    <div class="bh"><span class="bnum">3.5</span><h3>Real robot: <em class="a">best on all five tasks.</em></h3><p class="key"><b>81.0</b><span class="kv"> / <span class="p">54.5</span></span><small>% avg., ours / π<sub>0.5</sub></small></p></div>
+    <p class="blede">On five UR7e tasks that cover grasping, pushing, stacking, and assembling, Cosmos-Latent-Policy is best on every task and reaches 81.0% on average, 26.5 points above π<sub>0.5</sub>. It more than doubles the average success of DiT4DiT (34.0%), whose action module reads the internal states of a video generator. The largest gain is on assembling rings on the peg, which requires precise placement of small rings: 62.5%, while no baseline exceeds 15.0%.</p>
+
+    <p class="lab"><span>Setup</span></p>
+    <div class="setup">
+      <dl class="spec rv">
+        <div><dt>Robot</dt><dd>UR7e arm, one external camera and two wrist cameras</dd></div>
+        <div><dt>Tasks</dt><dd>Pushing, stacking, assembling, covering, placing</dd></div>
+        <div><dt>Training data</dt><dd>50 demonstrations per task, for every method</dd></div>
+        <div><dt>Evaluation</dt><dd>40 trials per task and method: 4 training seeds × 10 random initial states (e.g., layout, object positions)</dd></div>
+        <div><dt>Baselines</dt><dd>π<sub>0.5</sub>, Diffusion Policy, DiT4DiT, <span class="nw">Fast-WAM</span></dd></div>
+      </dl>
+      <figure class="setup-photo rv">
+        <div class="sp-in">
+          <img style="aspect-ratio:943/1044" src="assets/img/real-setup.webp" alt="The real-robot setup: a UR7e arm on an aluminium table with task objects, an external camera above, and two wrist cameras on the gripper." width="943" height="1044" loading="lazy" decoding="async">
+          <svg class="sp-lines" viewBox="0 0 943 1044" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="660.1" y1="78.3" x2="622.4" y2="75.2"/><circle cx="622.4" cy="75.2" r="5"/>
+            <line x1="660.1" y1="240.1" x2="490.4" y2="234.9"/><circle cx="490.4" cy="234.9" r="5"/>
+            <line x1="660.1" y1="417.6" x2="416.8" y2="398.8"/><circle cx="416.8" cy="398.8" r="5"/>
+          </svg>
+          <span class="co-l" style="left:70%;top:7.5%">External camera</span>
+          <span class="co-l" style="left:70%;top:23%">UR7e</span>
+          <span class="co-l" style="left:70%;top:40%">Wrist cameras</span>
+        </div>
+      </figure>
+    </div>
+
+    <p class="lab"><span>Policy rollouts</span></p>
+    <figure class="rgal rg-real rv">
+      <div class="rg-h">
+        <p class="lgrid-h"><span>Cosmos-Latent-Policy · external camera · 2× speed (assembling rings 4×)</span></p>
+        <button type="button" class="pill-btn rg-toggle" aria-controls="tasks" data-label-pause="Pause the real-robot videos" data-label-play="Play the real-robot videos" aria-label="Pause the real-robot videos"><svg class="i-pa" aria-hidden="true"><use href="#i-pause"/></svg><svg class="i-pl" aria-hidden="true"><use href="#i-play"/></svg><span class="t-pa" aria-hidden="true">Pause</span><span class="t-pl" aria-hidden="true">Play</span></button>
+      </div>
+      <ol class="tasks" id="tasks">
+<li class="task"><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/real-push.mp4" data-zoom-poster="assets/img/real-push.webp" data-rate="2" data-ar="16/9" data-zoom-cap="Pushing block to target · policy rollout of Cosmos-Latent-Policy, external camera, 2× speed · success: ours 80.0%, π0.5 57.5% (Table 3)"><span class="rg-m rg-wide"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/real-push.mp4" data-src-v="assets/video/real-push-sm.mp4" data-poster="assets/img/real-push.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/real-push.webp" alt="" width="960" height="540" loading="lazy"></noscript><span class="vchip" aria-hidden="true"><i class="d d-ours"></i>Ours · 2×</span></span><span class="task-n">Pushing block to target</span><span class="vh">, play larger</span></button><p class="task-s">Ours <b>80.0</b> <span class="sep">·</span> <span class="p">π<sub>0.5</sub> 57.5</span></p></li>
+<li class="task"><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/real-cups.mp4" data-zoom-poster="assets/img/real-cups.webp" data-rate="2" data-ar="16/9" data-zoom-cap="Stacking green cup on blue · policy rollout of Cosmos-Latent-Policy, external camera, 2× speed · success: ours 90.0%, π0.5 62.5% (Table 3)"><span class="rg-m rg-wide"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/real-cups.mp4" data-src-v="assets/video/real-cups-sm.mp4" data-poster="assets/img/real-cups.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/real-cups.webp" alt="" width="960" height="540" loading="lazy"></noscript><span class="vchip" aria-hidden="true"><i class="d d-ours"></i>Ours · 2×</span></span><span class="task-n">Stacking green cup on blue</span><span class="vh">, play larger</span></button><p class="task-s">Ours <b>90.0</b> <span class="sep">·</span> <span class="p">π<sub>0.5</sub> 62.5</span></p></li>
+<li class="task"><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/real-rings.mp4" data-zoom-poster="assets/img/real-rings.webp" data-rate="4" data-ar="16/9" data-zoom-cap="Assembling rings on peg · policy rollout of Cosmos-Latent-Policy, external camera, 4× speed · success: ours 62.5%, π0.5 15.0% (Table 3)"><span class="rg-m rg-wide"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="4" data-src="assets/video/real-rings.mp4" data-src-v="assets/video/real-rings-sm.mp4" data-poster="assets/img/real-rings.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/real-rings.webp" alt="" width="960" height="540" loading="lazy"></noscript><span class="vchip" aria-hidden="true"><i class="d d-ours"></i>Ours · 4×</span></span><span class="task-n">Assembling rings on peg</span><span class="vh">, play larger</span></button><p class="task-s">Ours <b>62.5</b> <span class="sep">·</span> <span class="p">π<sub>0.5</sub> 15.0</span></p></li>
+<li class="task"><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/real-cover.mp4" data-zoom-poster="assets/img/real-cover.webp" data-rate="2" data-ar="16/9" data-zoom-cap="Covering block with cup · policy rollout of Cosmos-Latent-Policy, external camera, 2× speed · success: ours 72.5%, π0.5 52.5% (Table 3)"><span class="rg-m rg-wide"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/real-cover.mp4" data-src-v="assets/video/real-cover-sm.mp4" data-poster="assets/img/real-cover.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/real-cover.webp" alt="" width="960" height="540" loading="lazy"></noscript><span class="vchip" aria-hidden="true"><i class="d d-ours"></i>Ours · 2×</span></span><span class="task-n">Covering block with cup</span><span class="vh">, play larger</span></button><p class="task-s">Ours <b>72.5</b> <span class="sep">·</span> <span class="p">π<sub>0.5</sub> 52.5</span></p></li>
+<li class="task"><button type="button" class="rg-tile" aria-haspopup="dialog" data-zoom-video="assets/video/real-fruit.mp4" data-zoom-poster="assets/img/real-fruit.webp" data-rate="2" data-ar="16/9" data-zoom-cap="Placing starfruit on plate · policy rollout of Cosmos-Latent-Policy, external camera, 2× speed · success: ours 100.0%, π0.5 85.0% (Table 3)"><span class="rg-m rg-wide"><video class="rg-v" muted loop playsinline autoplay preload="none" data-rate="2" data-src="assets/video/real-fruit.mp4" data-src-v="assets/video/real-fruit-sm.mp4" data-poster="assets/img/real-fruit.webp" tabindex="-1" aria-hidden="true"></video><noscript><img class="nojs-poster" src="assets/img/real-fruit.webp" alt="" width="960" height="540" loading="lazy"></noscript><span class="vchip" aria-hidden="true"><i class="d d-ours"></i>Ours · 2×</span></span><span class="task-n">Placing starfruit on plate</span><span class="vh">, play larger</span></button><p class="task-s">Ours <b>100.0</b> <span class="sep">·</span> <span class="p">π<sub>0.5</sub> 85.0</span></p></li>
+      </ol>
+      <figcaption class="note">Success rates (%) from Table&nbsp;3, ours vs π<sub>0.5</sub>.</figcaption>
+    </figure>
+
+    <p class="lab"><span>Results</span></p>
+    <div class="split split-real">
+      <div class="rv">
+<div class="tbl-wrap sticky-col" data-more="Scroll sideways for more columns">
+<table class="t t3">
+<caption class="vh">Table&nbsp;3: real-world success rates (%)</caption>
+<thead><tr><th scope="col" class="mth">Task</th><th scope="col">DP</th><th scope="col">DiT4DiT</th><th scope="col">π<sub>0.5</sub></th><th scope="col"><span class="nw">Fast-WAM</span></th><th scope="col" class="oc"><span class="nm-ours">Ours</span></th></tr></thead>
+<tbody>
+<tr><th scope="row">Pushing block to target</th><td>32.5</td><td>50.0</td><td>57.5</td><td>62.5</td><td class="oc"><b>80.0</b></td></tr>
+<tr><th scope="row">Stacking green cup on blue</th><td>12.5</td><td>32.5</td><td>62.5</td><td>40.0</td><td class="oc"><b>90.0</b></td></tr>
+<tr><th scope="row">Assembling rings on peg</th><td>0.0</td><td>5.0</td><td>15.0</td><td>10.0</td><td class="oc"><b>62.5</b></td></tr>
+<tr><th scope="row">Covering block with cup</th><td>40.0</td><td>42.5</td><td>52.5</td><td>57.5</td><td class="oc"><b>72.5</b></td></tr>
+<tr><th scope="row">Placing starfruit on plate</th><td>32.5</td><td>40.0</td><td>85.0</td><td>72.5</td><td class="oc"><b>100.0</b></td></tr>
+<tr class="avg"><th scope="row">Average</th><td>23.5</td><td>34.0</td><td>54.5</td><td>48.5</td><td class="oc"><b>81.0</b></td></tr>
+</tbody>
+</table>
+</div>
+        <p class="note">Success rates (%) with a UR7e arm, 40 trials per task and method. DP: Diffusion Policy.</p>
+      </div>
+      <figure class="chart rv">
+        <div class="pairs bars" role="list" aria-label="Real-world success rates, ours vs pi 0.5">
+<div class="pair" role="listitem" aria-label="Pushing block to target: ours 80.0, pi 0.5 57.5">
+<p class="pl">Pushing block to target</p>
+<div class="pb"><span class="bt"><span class="bf o" style="--v:80.0"></span></span><span class="bv o">80.0</span></div>
+<div class="pb"><span class="bt"><span class="bf p" style="--v:57.5"></span></span><span class="bv p">57.5</span></div>
+</div>
+<div class="pair" role="listitem" aria-label="Stacking green cup on blue: ours 90.0, pi 0.5 62.5">
+<p class="pl">Stacking green cup on blue</p>
+<div class="pb"><span class="bt"><span class="bf o" style="--v:90.0"></span></span><span class="bv o">90.0</span></div>
+<div class="pb"><span class="bt"><span class="bf p" style="--v:62.5"></span></span><span class="bv p">62.5</span></div>
+</div>
+<div class="pair" role="listitem" aria-label="Assembling rings on peg: ours 62.5, pi 0.5 15.0">
+<p class="pl">Assembling rings on peg</p>
+<div class="pb"><span class="bt"><span class="bf o" style="--v:62.5"></span></span><span class="bv o">62.5</span></div>
+<div class="pb"><span class="bt"><span class="bf p" style="--v:15.0"></span></span><span class="bv p">15.0</span></div>
+</div>
+<div class="pair" role="listitem" aria-label="Covering block with cup: ours 72.5, pi 0.5 52.5">
+<p class="pl">Covering block with cup</p>
+<div class="pb"><span class="bt"><span class="bf o" style="--v:72.5"></span></span><span class="bv o">72.5</span></div>
+<div class="pb"><span class="bt"><span class="bf p" style="--v:52.5"></span></span><span class="bv p">52.5</span></div>
+</div>
+<div class="pair" role="listitem" aria-label="Placing starfruit on plate: ours 100.0, pi 0.5 85.0">
+<p class="pl">Placing starfruit on plate</p>
+<div class="pb"><span class="bt"><span class="bf o" style="--v:100.0"></span></span><span class="bv o">100.0</span></div>
+<div class="pb"><span class="bt"><span class="bf p" style="--v:85.0"></span></span><span class="bv p">85.0</span></div>
+</div>
+<div class="pair avg" role="listitem" aria-label="Average: ours 81.0, pi 0.5 54.5">
+<p class="pl">Average</p>
+<div class="pb"><span class="bt"><span class="bf o" style="--v:81.0"></span></span><span class="bv o">81.0</span></div>
+<div class="pb"><span class="bt"><span class="bf p" style="--v:54.5"></span></span><span class="bv p">54.5</span></div>
+</div>
+        </div>
+        <div class="axis" aria-hidden="true"><span style="left:0%">0</span><span style="left:25%">25</span><span style="left:50%">50</span><span style="left:75%">75</span><span style="left:100%">100</span></div>
+        <figcaption class="legend"><span><i class="sw sw-o"></i>Cosmos-Latent-Policy (ours)</span><span><i class="sw sw-p"></i>π<sub>0.5</sub></span></figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <!-- 3.6 -->
+  <div class="blk" id="ablations" data-toc="3.6 Ablations" data-sub>
+    <div class="bh"><span class="bnum">3.6</span><h3>Ablations: <em class="a">what each part contributes.</em></h3></div>
+    <p class="blede">Each row changes one design choice, so its drop from ours <span class="nw">(<span class="cnum">1</span>)</span> measures what that choice contributes. Success rates are means over three training seeds; RoboTwin is the mean of clean and randomized scenes.</p>
+    <div class="abl">
+      <div class="rv">
+<div class="tbl-wrap sticky-col" data-more="Scroll sideways for more columns">
+<table class="t t4">
+<caption class="vh">Table&nbsp;4, rows 1 to 12: ablations, success rates (%)</caption>
+<thead><tr><th scope="col" class="cn"><span class="vh">Row</span></th><th scope="col" class="mth">Variant</th><th scope="col">LIBERO</th><th scope="col"><span class="nw">LIBERO-Plus</span></th><th scope="col">RoboTwin</th></tr></thead>
+<tbody class="tb-ours">
+<tr class="ours"><td class="cn"><span class="cnum">1</span></td><th scope="row">Ours</th><td><b>99.1</b></td><td><b>91.5</b></td><td><b>90.8</b></td></tr>
+</tbody>
+<tbody>
+<tr class="grp"><th scope="rowgroup" colspan="5"><span>Action expert context</span></th></tr>
+<tr><td class="cn"><span class="cnum">2</span></td><th scope="row">visual + query + text</th><td>98.7</td><td>90.1</td><td>90.2</td></tr>
+<tr><td class="cn"><span class="cnum">3</span></td><th scope="row">query only</th><td>56.2</td><td>36.8</td><td>45.3</td></tr>
+<tr><td class="cn"><span class="cnum">4</span></td><th scope="row">visual only</th><td>23.6</td><td>16.4</td><td>71.2</td></tr>
+<tr><td class="cn"><span class="cnum">5</span></td><th scope="row">visual + text<sup>†</sup></th><td>94.7</td><td>82.8</td><td>85.5</td></tr>
+</tbody>
+<tbody>
+<tr class="grp"><th scope="rowgroup" colspan="5"><span>Latent query settings</span></th></tr>
+<tr><td class="cn"><span class="cnum">6</span></td><th scope="row">future alignment</th><td>96.2</td><td>89.3</td><td>86.9</td></tr>
+<tr><td class="cn"><span class="cnum">7</span></td><th scope="row">16 / 128 / 512 queries</th><td>92.6 / 98.7 / 98.9</td><td>71.0 / 90.7 / 91.2</td><td>82.3 / 90.3 / 90.5</td></tr>
+</tbody>
+<tbody>
+<tr class="grp"><th scope="rowgroup" colspan="5"><span>Stage 1</span></th></tr>
+<tr><td class="cn"><span class="cnum">8</span></td><th scope="row">0 / 20 / 50% data</th><td>94.5 / 95.5 / 98.0</td><td>82.6 / 86.7 / 89.9</td><td>85.9 / 88.0 / 88.7</td></tr>
+<tr><td class="cn"><span class="cnum">9</span></td><th scope="row">web + egocentric only</th><td>97.4</td><td>87.5</td><td>86.6</td></tr>
+<tr><td class="cn"><span class="cnum">10</span></td><th scope="row">robot only<sup>‡</sup></th><td>97.8</td><td>88.9</td><td>87.7</td></tr>
+</tbody>
+<tbody>
+<tr class="grp"><th scope="rowgroup" colspan="5"><span>Stage 2</span></th></tr>
+<tr><td class="cn"><span class="cnum">11</span></td><th scope="row">frozen reasoner</th><td>87.3</td><td>61.0</td><td>62.5</td></tr>
+<tr><td class="cn"><span class="cnum">12</span></td><th scope="row">no midtraining</th><td>97.9</td><td>89.8</td><td>87.9</td></tr>
+</tbody>
+</table>
+</div>
+        <p class="note">Rows <span class="cnum">1</span>–<span class="cnum">12</span> of the paper’s Table&nbsp;4. Ours <span class="nw">(<span class="cnum">1</span>)</span>: visual and query states, 256 queries from Stage 1 on all <span class="nw">Stage-1</span> data, and a fine-tuned reasoner. <sup>†</sup> <span class="nw">Cosmos3-Nano</span> reasoner without queries. <sup>‡</sup> Without <span class="nw">LIBERO-90</span>. <span class="cnum">6</span>: future-alignment targets as in World Guidance.</p>
+      </div>
+      <div class="jumps">
+        <article class="jump rv">
+          <div class="j-t">
+            <p class="j-tag">Action expert context</p>
+            <h4>The queries carry the task; the visual states show the scene.</h4>
+            <p>Without visual states <span class="nw">(<span class="cnum">3</span>)</span>, success drops to 56.2% on LIBERO and 36.8% on <span class="nw">LIBERO-Plus</span>; without query states <span class="nw">(<span class="cnum">4</span>)</span>, which carry the instruction, to 23.6% and 16.4%. Adding the text states <span class="nw">(<span class="cnum">2</span>)</span> brings no gain.</p>
+          </div>
+          <p class="j-fig"><span class="o">91.5</span> → <span class="lo">36.8 / 16.4</span><small><span class="nw">LIBERO-Plus</span></small></p>
+        </article>
+        <article class="jump rv">
+          <div class="j-t">
+            <p class="j-tag">Text instead of queries</p>
+            <h4>The gain stems from the gateway, not from the instruction.</h4>
+            <p>With the same visual states, the text states of the original reasoner <span class="nw">(<span class="cnum">5</span>)</span> reach only 82.8% on <span class="nw">LIBERO-Plus</span>.</p>
+          </div>
+          <p class="j-fig"><span class="lo">82.8</span> vs <b class="o">91.5</b><small><span class="nw">LIBERO-Plus</span></small></p>
+        </article>
+        <article class="jump rv">
+          <div class="j-t">
+            <p class="j-tag">Latent query settings</p>
+            <h4>Conditioning the generator teaches more than predicting future features.</h4>
+            <p>Queries aligned with future-frame features <span class="nw">(<span class="cnum">6</span>)</span> reach 89.3% on <span class="nw">LIBERO-Plus</span>, below even our queries trained on half of the <span class="nw">Stage-1</span> data; 16 queries are too few, while 128 to 512 perform similarly <span class="nw">(<span class="cnum">7</span>)</span>.</p>
+          </div>
+          <p class="j-fig"><span class="lo">89.3</span> vs <b class="o">91.5</b><small><span class="nw">LIBERO-Plus</span></small></p>
+        </article>
+        <article class="jump rv">
+          <div class="j-t">
+            <p class="j-tag"><span class="nw">Stage-1</span> data</p>
+            <h4>More, and more diverse, <span class="nw">Stage-1</span> data help.</h4>
+            <p><span class="nw">LIBERO-Plus</span> success rises from 82.6% without Stage 1 to 86.7%, 89.9% and 91.5% with 20%, 50% and all of the data. Web and egocentric clips alone <span class="nw">(<span class="cnum">9</span>)</span> or robot clips alone <span class="nw">(<span class="cnum">10</span>)</span> also help, but neither matches all of the data.</p>
+          </div>
+          <div class="j-fig j-mini bars" role="img" aria-label="LIBERO-Plus success with 0, 20, 50 and 100 percent of the Stage-1 data: 82.6, 86.7, 89.9, 91.5">
+            <span class="mb-row">
+            <span class="mb-ax" aria-hidden="true"><span>100</span><span>0</span></span>
+            <span class="mb" style="--h:82.6"><span class="mb-v">82.6</span><span class="mb-b"></span><span class="mb-x">0%</span></span>
+            <span class="mb" style="--h:86.7"><span class="mb-v">86.7</span><span class="mb-b"></span><span class="mb-x">20%</span></span>
+            <span class="mb" style="--h:89.9"><span class="mb-v">89.9</span><span class="mb-b"></span><span class="mb-x">50%</span></span>
+            <span class="mb o" style="--h:91.5"><span class="mb-v">91.5</span><span class="mb-b"></span><span class="mb-x">all</span></span>
+            </span>
+            <small class="mb-cap"><span class="nw">LIBERO-Plus</span> · <span class="nw">Stage-1</span> data used</small>
+          </div>
+        </article>
+        <article class="jump rv">
+          <div class="j-t">
+            <p class="j-tag">Stage 2</p>
+            <h4>Fine-tune the reasoner, and midtrain.</h4>
+            <p>A frozen reasoner <span class="nw">(<span class="cnum">11</span>)</span> yields 87.3% on LIBERO and 61.0% on <span class="nw">LIBERO-Plus</span>; skipping midtraining <span class="nw">(<span class="cnum">12</span>)</span> costs 1.2 and 1.7 points.</p>
+          </div>
+          <p class="j-fig"><span class="lo">61.0</span> vs <b class="o">91.5</b><small><span class="nw">LIBERO-Plus</span></small></p>
+        </article>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- Citation -->
+<section class="sec" id="cite" data-toc="Citation" aria-labelledby="h-cite">
+<div class="wrap">
+  <h2 class="eyebrow eyebrow-h" id="h-cite">Citation</h2>
+  <div class="bib rv">
+    <div class="bib-act">
+      <button type="button" class="pill-btn" id="bibCopy" data-done="Copied" data-selected="Selected: press Ctrl+C or ⌘C"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
+      <button type="button" class="pill-btn" id="bibDl" data-file="cosmos-latent-policy.bib"><svg aria-hidden="true"><use href="#i-dl"/></svg><span>Download .bib</span></button>
+    </div>
+<pre id="bibText" tabindex="0" role="region" aria-label="BibTeX entry">@misc{shan2026cosmoslatentpolicy,
+  title  = {Cosmos-Latent-Policy: Video Foundation Model is Action Policy Learner in Latent Space},
+  author = {Shan, Ziyu and Ma, Xiao and Wu, Gaoyuan and Liu, Dikai and Pang, Yatian and Shi, Lu and Zhou, Daquan and Zhang, Ruihua and Wang, Duomin and Liu, Ming-Yu and Wang, Ziwei},
+  year   = {2026}
+}</pre>
+  </div>
+</div>
+</section>
+
+</main>
+
+<!-- Footer -->
+<footer class="foot">
+  <div class="foot-in">
+    <p class="tagline"><span>A video generator has to know how a scene will move.</span><span class="g">Cosmos-Latent-Policy keeps that knowledge in a latent gateway and acts through it, without generating video.</span></p>
+    <p class="fine">All results on this page come from the paper. The rollout videos are policy rollouts of Cosmos-Latent-Policy and play faster than recorded: 3.3 and 3.5 give the speed of each, while the cover wall and the overview video do not. The real-robot rollouts are seen through the external camera. Generated futures are selected test cases from held-out sources. This page is self-contained and loads nothing from third parties.</p>
+    <p class="fine credits"><b>Media credits.</b> The generated futures start from frames of six clips, which also supply the ground truth shown beside them, shortened and resized: Goat from <a href="https://davischallenge.org/" rel="noopener noreferrer">DAVIS 2017</a> (Pont-Tuset et al., <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="noopener noreferrer">CC BY-NC 4.0</a>), Lemon from <a href="https://github.com/epic-kitchens/epic-kitchens-100-annotations" rel="noopener noreferrer">EPIC-KITCHENS-100</a> (Damen et al., <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="noopener noreferrer">CC BY-NC 4.0</a>), Ring and Cups from <a href="https://huggingface.co/datasets/yangzaijia/RR-WorldModel" rel="noopener noreferrer">RR-WorldModel</a> (recorded by the authors at NTU), Scoop from <a href="https://github.com/GaTech-RL2/EgoVerse" rel="noopener noreferrer">EgoVerse</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener noreferrer">CC BY-SA 4.0</a>) and Peg from <a href="https://huggingface.co/datasets/haosulab/ManiSkill_Demonstrations" rel="noopener noreferrer">ManiSkill</a> (Apache-2.0). The bread hand-over clips of the cover video, Fig.&nbsp;2 and the overview video come from <a href="https://huggingface.co/datasets/xingyoujun/agibot_arena_v0" rel="noopener noreferrer">agibot_arena_v0</a> (a simulated AgiBot scene, Apache-2.0). Simulation footage is rendered in LIBERO, <span class="nw">LIBERO-Plus</span>, SimplerEnv and RoboTwin&nbsp;2.0, and the real-robot footage and the overview video’s music were made by the authors. The sample clips of Fig.&nbsp;3 and of the overview video come from the Stage-1 datasets named in Fig.&nbsp;3, including <a href="https://github.com/OpenDriveLab/AgiBot-World" rel="noopener noreferrer">AgiBot World</a> and <a href="https://huggingface.co/datasets/FourierIntelligence/ActionNet" rel="noopener noreferrer">Fourier ActionNet</a> (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>, through RoVid-X). The Apache License of the code does not cover these media: each source keeps its own license, and the clips adapted from EgoVerse are shared under CC&nbsp;BY-SA&nbsp;4.0 and those adapted from AgiBot World and Fourier ActionNet under CC&nbsp;BY-NC-SA&nbsp;4.0, as their share-alike terms require.</p>
+    <p><a class="top-link" href="#top">Back to top ↑</a></p>
+  </div>
+</footer>
+
+<dialog class="lightbox" id="lightbox" aria-label="Enlarged figure" aria-describedby="lbCap" data-label-video="Enlarged rollout video">
+  <button type="button" class="lb-close" aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+  <div class="lb-pan" id="lbPan"><img id="lbImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""><video class="lb-vid" id="lbVid" muted loop playsinline controls preload="none" hidden></video></div>
+  <p class="lb-cap" id="lbCap"></p>
+</dialog>
+
+</body>
+</html>

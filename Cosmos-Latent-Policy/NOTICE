@@ -1,0 +1,10 @@
+Cosmos-Latent-Policy project page
+Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+The project page (`index.html`, `static/`, `assets/`) is part of this product. Its source code
+(HTML, JavaScript and CSS) is licensed under the Apache License, Version 2.0; the paper in
+`assets/paper/` and the images and videos in `assets/img/` and `assets/video/` are not. The paper is
+Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES, all rights reserved. The images and videos contain
+frames from third-party datasets, benchmarks and simulators, which remain under the licenses credited
+on the page (footer, "Media credits"); the rest of their
+content is Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES, all rights reserved.
