@@ -7,8 +7,8 @@ window.CLP = {
     paper: "assets/paper/Cosmos-Latent-Policy.pdf?v=20261215b"
   },
   film: {
-    src1080: "assets/video/film-1080.mp4?v=202612021641",
-    src720: "assets/video/film-720.mp4?v=202612021641"
+    src1080: "assets/video/film-1080.mp4?v=202612161454",
+    src720: "assets/video/film-720.mp4?v=202612161454"
   },
   /* RoboTwin 2.0: one policy rollout per task, assets/video/robotwin-<id>.mp4 with the poster assets/img/robotwin-<id>.webp (written by the media build). */
   robotwin: [
